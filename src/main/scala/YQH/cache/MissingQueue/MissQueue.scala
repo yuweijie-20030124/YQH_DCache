@@ -25,16 +25,12 @@ object CmoOpcode {
 }
 
 class CmoReq(implicit p: DCacheParameters) extends DCacheBundle {
-  // StoreQueue 的完成号。opcode 用 Compact CHI 的 CleanShared / CleanInvalid / MakeInvalid。
-  val id = UInt(reqIdWidth.W)
   val opcode = UInt(6.W)
-  val addr = UInt(PAddrBits.W)
-  val alias = UInt(chi.tagAliasBits.W)
+  val address = UInt(PAddrBits.W)
 }
 
 class CmoResp(implicit p: DCacheParameters) extends DCacheBundle {
-  val id = UInt(reqIdWidth.W)
-  val done = Bool()
+  val address = UInt(PAddrBits.W)
   val error = Bool()
 }
 
@@ -59,6 +55,10 @@ class MissForwardRead(implicit p: DCacheParameters) extends DCacheBundle {
 class MissHint(implicit p: DCacheParameters) extends DCacheBundle {
   val id = UInt(log2Up(nMissEntries).W)
   val half = Bool()
+}
+
+class MissIdNotify(implicit p: DCacheParameters) extends DCacheBundle {
+  val mshr_id = UInt(log2Up(nMissEntries).W)
 }
 
 class MissNotify(implicit p: DCacheParameters) extends DCacheBundle {
@@ -174,8 +174,8 @@ class MissQueueIO(implicit p: DCacheParameters) extends DCacheBundle {
   val l2Hint = Input(Valid(new MissHint))
   val l2HintSeen = Output(Vec(nMissEntries, Bool()))
 
-  val refillWakeup = DecoupledIO(new MissNotify)
-  val loadReplay = DecoupledIO(new MissNotify)
+  val refillWakeup = DecoupledIO(new MissIdNotify)
+  val loadReplay = DecoupledIO(new MissIdNotify)
   val storeDone = DecoupledIO(new DCacheLineResp)
   val storeReplay = DecoupledIO(new DCacheLineResp)
 
@@ -426,18 +426,14 @@ class MissQueue(implicit p: DCacheParameters) extends DCacheModule with MemoryOp
   val wakeAny = wakeVec.asUInt.orR
   val wakeId = PriorityEncoder(wakeVec.asUInt)
   io.refillWakeup.valid := wakeAny
-  io.refillWakeup.bits.id := wakeId
-  io.refillWakeup.bits.addr := entries(wakeId).addr
-  io.refillWakeup.bits.alias := entries(wakeId).alias
+  io.refillWakeup.bits.mshr_id := wakeId
 
   val replayVec = VecInit(entries.map(e =>
     e.busy && e.refillDone && !e.installed && !e.replaySent && hasLoad(e)))
   val replayAny = replayVec.asUInt.orR
   val replayId = PriorityEncoder(replayVec.asUInt)
   io.loadReplay.valid := replayAny
-  io.loadReplay.bits.id := replayId
-  io.loadReplay.bits.addr := entries(replayId).addr
-  io.loadReplay.bits.alias := entries(replayId).alias
+  io.loadReplay.bits.mshr_id := replayId
 
   val ackWant = VecInit(entries.map(e => e.busy && e.dataDone && e.dbidValid && !e.compackDone))
   val ackValid = ackWant.asUInt.orR
@@ -774,25 +770,21 @@ class MissQueue(implicit p: DCacheParameters) extends DCacheModule with MemoryOp
 
   val s_idle :: s_sreq :: s_wresp :: s_lsq_resp :: Nil = Enum(4)
   val cmoState = RegInit(s_idle)
-  val cmoId = Reg(UInt(reqIdWidth.W))
   val cmoOp = Reg(UInt(6.W))
-  val cmoAddr = Reg(UInt(PAddrBits.W))
-  val cmoAlias = Reg(UInt(chi.tagAliasBits.W))
+  val cmoLine = Reg(UInt(PAddrBits.W))
   val cmoErr = RegInit(false.B)
 
-  val cmoLine = lineOf(cmoAddr)
   val cmoBlocked = entries.map(e => e.busy && lineOf(e.addr) === cmoLine).reduce(_ || _)
   val cmoSend = cmoState === s_sreq && !txValid && !cmoBlocked && !io.cmoWbBlock
   val cmoTxn = cmoTxnIdInt.U(chi.txnIdBits.W)
-  val cmoFlit = reqFlit(cmoTxn, cmoOp, cmoLine, cmoAlias, false.B, false.B)
+  val cmoFlit = reqFlit(cmoTxn, cmoOp, cmoLine, 0.U(chi.tagAliasBits.W), false.B, false.B)
 
   io.txReq.valid := txValid || cmoSend
   io.txReq.bits := Mux(txValid, missFlit, cmoFlit)
 
   io.cmoReq.ready := cmoState === s_idle
   io.cmoResp.valid := cmoState === s_lsq_resp
-  io.cmoResp.bits.id := cmoId
-  io.cmoResp.bits.done := true.B
+  io.cmoResp.bits.address := cmoLine
   io.cmoResp.bits.error := cmoErr
   io.cmoQuery.valid := cmoState === s_sreq
   io.cmoQuery.bits := cmoLine
@@ -805,10 +797,8 @@ class MissQueue(implicit p: DCacheParameters) extends DCacheModule with MemoryOp
     is(s_idle) {
       when(io.cmoReq.fire) {
         cmoState := s_sreq
-        cmoId := io.cmoReq.bits.id
         cmoOp := io.cmoReq.bits.opcode
-        cmoAddr := lineOf(io.cmoReq.bits.addr)
-        cmoAlias := io.cmoReq.bits.alias
+        cmoLine := lineOf(io.cmoReq.bits.address)
         cmoErr := false.B
       }
     }

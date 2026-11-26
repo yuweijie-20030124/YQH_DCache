@@ -35,13 +35,13 @@ class LqPtr(implicit p: DCacheParameters) extends DCacheBundle{
 class DCacheWordReq(implicit p:DCacheParameters) extends DCacheBundle{
   val cmd    = UInt(M_SZ.W)
   val vaddr  = UInt(VAddrBits.W)
-  val vaddr_dup = UInt(VAddrBits.W)
-  val data   = UInt(VLEN.W)
-  val mask   = UInt((VLEN/8).W)
+  // val vaddr_dup = UInt(VAddrBits.W)
+  // val data   = UInt(VLEN.W)
+  // val mask   = UInt((VLEN/8).W)
   val id     = UInt(reqIdWidth.W) //Dcache请求/响应的id字段位宽 暂时不知道多少先填一个6
-  val instrtype   = UInt(sourceTypeWidth.W)
-  val isFirstIssue = Bool()
-  val replayCarry = new ReplayCarry(nways)
+  // val instrtype   = UInt(sourceTypeWidth.W)
+  // val isFirstIssue = Bool()
+  // val replayCarry = new ReplayCarry(nways)
   val lqIdx = new LqPtr //年龄判断bank conflict的时候可以选择老load。
 }
 
@@ -51,16 +51,17 @@ class DCacheExtraMeta(implicit p:DCacheParameters) extends DCacheBundle{
 }
 
 class DCacheWordResp(implicit p:DCacheParameters) extends DCacheBundle{
-  val data = UInt(VLEN.W) //标量data，没有向量。128bit
+  val data = UInt(DCacheWordBits.W) // 64 位标量数据，截取位宽和扩展由 LSU 完成
   val id     = UInt(reqIdWidth.W) //Dcache请求/响应的id字段位宽 暂时不知道多少先填一个6
   val miss   = Bool()
   val replay = Bool()
+  val need_fast_replay = Bool() // replay 的子类；只有 handled 才等待 MSHR 通知
   val replayCarry = new ReplayCarry(nways)
   // val tag_error = Bool() // ECC检查tag 
   val mshr_id = UInt(log2Up(nMissEntries).W)
   val handled = Bool()
   val real_miss = Bool()
-  val replacementUpdated = Bool()
+  val replacementUpdated = Bool() //本次load请求是否更新了replacement的状态
 }
 
 class DcacheStoreRequestIO(implicit p: DCacheParameters) extends DCacheBundle {
@@ -111,25 +112,15 @@ class ReplacementWayReqIO(implicit p: DCacheParameters) extends DCacheBundle {
   * L2Cache to LSU
   */
 
-// loadpipe interface for whole store
-class DCacheLoadIO(implicit p: DCacheParameters) extends DCacheWordIO
-{
-  val s1_kill_data_read = Output(Bool()) 
-  val s1_kill           = Output(Bool()) 
-  val s2_kill           = Output(Bool())
-  val s0_pc             = Output(UInt(VAddrBits.W))
-  val s1_pc             = Output(UInt(VAddrBits.W))
-  val s2_pc             = Output(UInt(VAddrBits.W))
-  val replacementUpdated = Output(Bool())
-  val is128Req = Output(Bool())
-  val s1_paddr_dup_lsu = Output(UInt(PAddrBits.W)) 
-  val s1_paddr_dup_dcache = Output(UInt(PAddrBits.W)) 
-  val s1_disable_fast_wakeup = Input(Bool())
-  val s2_hit = Input(Bool()) 
-  val s2_first_hit = Input(Bool())
-  val s2_bank_conflict = Input(Bool())
-  val s2_wpu_pred_fail = Input(Bool())
-  val s2_mq_nack = Input(Bool())
+// 从 LSU 侧定义方向，DCache 顶层将该接口翻转。
+class DCacheLoadIO(implicit p: DCacheParameters) extends DCacheWordIO {
+  val s1_kill = Output(Bool()) // TLB miss、异常等取消 S1 请求
+  val s2_kill = Output(Bool()) // PMP、MMIO 等取消 S2 请求
+  val s0_pc = Output(UInt(VAddrBits.W)) // 随请求寄存到 S2，供 miss 请求使用
+  val is128Req = Output(Bool()) // 读相邻两个 bank，返回从请求地址开始的 64 位
+  val s1_paddr = Output(UInt(PAddrBits.W))
+  val s1_fast_replay = Input(Bool()) // S1 bank 读冲突，LSU 可预选本条 load 下拍重发
+  val s1_disable_fast_wakeup = Input(Bool()) // 暂缓唤醒依赖这条 load 的指令
 }
 
 // storepipe interface for store address check
@@ -159,25 +150,40 @@ class DCacheStoreIO(implicit p:DCacheParameters) extends DCacheBundle{
 class DCacheToSbufferIO(implicit p:DCacheParameters) extends DCacheBundle{
   val req = Flipped(DecoupledIO(new DCacheLineReq))
 
-  // 命中写在 MainPipe s3 完成。
   val main_pipe_hit_resp = DecoupledIO(new DCacheLineResp)
-  // miss 的 store 要等 refill 安装或放弃之后，由 MissQueue 逐个客户送出。
+
   val refill_hit_resp = DecoupledIO(new DCacheLineResp)
-  // MainPipe s2 的 replay 和 MissQueue 放弃安装的 replay 合成这一条。s2 优先。
+
   val replay_resp = DecoupledIO(new DCacheLineResp)
 
   def hit_resps: Seq[DecoupledIO[DCacheLineResp]] = Seq(main_pipe_hit_resp, refill_hit_resp)
 }
 
-// LR、SC、AMO、AMOCAS。req 用 MainPipeReq，probe 相关字段保持 0。
-// resp 是做完的旧值；replay 是没做成，AtomicsUnit 以后重发。
-class AtomicWordIO(implicit p:DCacheParameters) extends DCacheBundle{
-  val req = Flipped(DecoupledIO(new MainPipeReq))
-  val resp = DecoupledIO(new MainPipeAtomicResp)
-  val replay = DecoupledIO(new DCacheLineResp)
+// LSU 同一时间只发一笔原子请求；行地址和行内 bank 分开传。
+class AtomicReq(implicit p: DCacheParameters) extends DCacheBundle {
+  val cmd = UInt(M_SZ.W) //具体原子操作中的什么指令
+  val addr = UInt(PAddrBits.W)
+  val vaddr = UInt(VAddrBits.W)
+  val word_idx = UInt(DCacheBankBits.W)
+  val amoData = UInt(QuadWordBits.W)
+  val amoMask = UInt(QuadWordBytes.W)
+  val amoCmp = UInt(QuadWordBits.W)
 }
 
-// 通道定义在 anserl2.compactchi，源码位于 /home/ywj/Compact-CHI。
+class AtomicResp(implicit p: DCacheParameters) extends DCacheBundle {
+  val data = UInt(QuadWordBits.W) // SC 返回 0/1，其余操作返回旧值
+  val replay = Bool() // 为 1 时 LSU 重发，忽略其余字段
+  val lr_sc_valid = Bool() // 判定时的 reservation 有效位，不是 SC 的结果
+}
+
+class AtomicWordIO(implicit p: DCacheParameters) extends DCacheBundle {
+  val req = Flipped(DecoupledIO(new AtomicReq))
+  val resp = DecoupledIO(new AtomicResp)
+  val lr_block = Output(Bool()) // LSU 暂缓下一条 LR，不阻塞 SC，防止饿死probe
+}
+
+
+
 // req=TXREQ，evt=TXEVT，txRsp=TXRSP，txDat=TXDAT，rxRsp=RXRSP，rxDat=RXDAT，rxSnp=RXSNP。
 class L2CacheIO(implicit p: DCacheParameters)
     extends CompactChiRequesterIO(p.chi, p.chiWayBits)
@@ -200,11 +206,13 @@ class DCacheIO(implicit p:DCacheParameters) extends DCacheBundle{
   val wfi = new DCacheWfi
   val l2 = new L2CacheIO
 
-  // RXDAT 当拍的半行。LSU 没接到也没关系，数据还在 MSHR 里。
   val forwardChi = Output(Valid(new MissForwardBeat))
   val forwardMshr = new MissForwardRead
-  val refillWakeup = DecoupledIO(new MissNotify)
-  val loadReplay = DecoupledIO(new MissNotify)
+  val refillWakeup = DecoupledIO(new MissIdNotify)
+  val loadReplay = DecoupledIO(new MissIdNotify)
+  val release = Output(Valid(new Bundle {
+    val paddr = UInt(PAddrBits.W)
+  }))
 }
 
 class DCache(implicit p:DCacheParameters) extends DCacheModule {
@@ -279,6 +287,9 @@ class DCache(implicit p:DCacheParameters) extends DCacheModule {
   mp.replaceBlock := miss.io.replaceBlock
 
   wb.io.req <> mp.wbReq
+  // WB 队列每接收一笔请求，下一拍通知 LSU 该笔请求的物理行地址。
+  io.release.valid := RegNext(wb.io.req.fire, false.B)
+  io.release.bits.paddr := RegEnable(wb.io.req.bits.addr, wb.io.req.fire)
   wb.io.blockQuery(2) := mp.wbQuery
   mp.wbBlock := wb.io.block(2)
   wb.io.blockQuery(3) := miss.io.cmoQuery
@@ -304,7 +315,7 @@ class DCache(implicit p:DCacheParameters) extends DCacheModule {
 
   mp.atomic <> io.atomics.req
   io.atomics.resp <> mp.atomicResp
-  io.atomics.replay <> mp.atomicReplay
+  io.atomics.lr_block := mp.block_lr
 
   miss.io.cmoReq <> io.cmoReq
   io.cmoResp <> miss.io.cmoResp

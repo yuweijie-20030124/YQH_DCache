@@ -81,7 +81,7 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   val s1_bank = RegEnable(s0_bank, s0_fire)
 
   val s1_kill = io.lsu.s1_kill
-  val s1_paddr = io.lsu.s1_paddr_dup_dcache
+  val s1_paddr = io.lsu.s1_paddr
   val s1_tag_way = VecInit((0 until nways).map { w =>
     io.tag_resp(w) === get_tag(s1_paddr) && io.meta_resp(w).isValid
   }).asUInt
@@ -100,7 +100,7 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   io.banked_data_read.valid := s1_need_data && s2_ready
   io.banked_data_read.bits.way_en := Fill(nways, 1.U(1.W))
   io.banked_data_read.bits.addr := s1_req.vaddr
-  io.banked_data_read.bits.addr_dup := s1_req.vaddr_dup
+  io.banked_data_read.bits.addr_dup := s1_req.vaddr
   io.banked_data_read.bits.bankMask := s1_bank_mask
   io.banked_data_read.bits.kill := s1_kill
   io.banked_data_read.bits.lqIdx := s1_req.lqIdx
@@ -111,6 +111,7 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   val s1_data_ok = !s1_need_data || s1_bank_conflict || io.banked_data_read.fire
   val s1_squash = s1_valid && s1_kill
   val s1_go = s1_valid && !s1_kill && s2_ready && s1_data_ok
+  io.lsu.s1_fast_replay := s1_go && s1_bank_conflict
   s1_ready := !s1_valid || s1_squash || s1_go
 
   when(s0_fire) { s1_valid := true.B }
@@ -120,8 +121,6 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
 
   assert(!s1_valid || s1_kill || PopCount(s1_tag_way) <= 1.U,
     "tag should match at most one way")
-  assert(!s1_valid || s1_kill || io.lsu.s1_paddr_dup_lsu === io.lsu.s1_paddr_dup_dcache,
-    "duplicated physical addresses disagree")
   assert(!s1_valid || s1_kill || s1_req.cmd === M_XRD || s1_req.cmd === M_PFR || s1_req.cmd === M_PFW,
     "LoadPipe only accepts load and software prefetch")
   assert(!s1_valid || !s1_is128 || s1_bank =/= (DCacheBanks - 1).U,
@@ -186,18 +185,18 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   val resp_handled = send_ok
   // 没被 MissArb 选中时，missResp 属于另一条请求，不能把别人的 MSHR 号发出去。
   val resp_id = Mux(io.miss_req.fire, io.miss_resp.id, 0.U)
-  val resp_nack = send_fail
 
   val low_word = io.banked_data_resp(0).data(s2_way)
   val high_word = io.banked_data_resp(1).data(s2_way)
-  val shifted = (Cat(high_word, low_word) >> Cat(s2_req.vaddr(2, 0), 0.U(3.W)))(VLEN - 1, 0)
-  val hit_data = Mux(s2_is128, shifted, Cat(0.U((VLEN - 64).W), low_word))
+  val shifted = (Cat(high_word, low_word) >> Cat(s2_req.vaddr(2, 0), 0.U(3.W)))(DCacheWordBits - 1, 0)
+  val hit_data = Mux(s2_is128, shifted, low_word)
 
   io.lsu.resp.valid := s2_valid && !s2_kill
   io.lsu.resp.bits.data := Mux(resp_hit && !s2_prefetch, hit_data, 0.U)
   io.lsu.resp.bits.id := s2_req.id
   io.lsu.resp.bits.miss := resp_handled
   io.lsu.resp.bits.replay := resp_replay
+  io.lsu.resp.bits.need_fast_replay := resp_replay && (s2_bank_conflict || send_fail)
   io.lsu.resp.bits.replayCarry.valid := resp_replay && s2_bank_conflict
   io.lsu.resp.bits.replayCarry.real_way_en := s2_way_en
   io.lsu.resp.bits.mshr_id := resp_id
@@ -208,12 +207,6 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   io.replace_access.valid := io.lsu.resp.fire && resp_hit
   io.replace_access.bits.set := get_idx(s2_req.vaddr)
   io.replace_access.bits.way := s2_way
-
-  io.lsu.s2_hit := s2_valid && resp_hit
-  io.lsu.s2_first_hit := io.lsu.s2_hit && s2_req.isFirstIssue
-  io.lsu.s2_bank_conflict := s2_valid && s2_bank_conflict
-  io.lsu.s2_wpu_pred_fail := false.B
-  io.lsu.s2_mq_nack := s2_valid && resp_nack
 
   // kill 不产生响应，这一级仍然必须离开，否则下一条 s1 会盖掉它。
   val s2_leave = s2_kill || io.lsu.resp.fire

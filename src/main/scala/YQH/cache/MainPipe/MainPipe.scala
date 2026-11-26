@@ -7,11 +7,11 @@
 // probeOp 就是 Compact CHI Snoop：0 MakeInvalid，1 ToInvalid，2 ToShared，3 ToClean。
 // refill 会换出有效旧行。命中或空位不写回；UD 发 WriteBackFull，干净的 SC/UC 发 Evict。
 // 旧行写回和新行的 PassDirty 共用一个 wbReq，先旧行，再新行，两笔都握手才改 array。
-// 原子没做成时走 atomicReplay：最终 I、refill error、或装成了非独占。没有 victim 时不 replay。
+// 原子没做成时置 atomicResp.replay：最终 I、refill error、或装成了非独占。没有 victim 时不 replay。
 // 同地址已经有 MSHR 时原子也 replay。wbBlock 和别的地址把 MSHR 占满，仍然停在 s2。
 // AMOALU 只例化一个，宽度是一个 bank。算术、逻辑原子只算 wordIdx 这个字。
 // 它是组合逻辑，结果在 s3 当拍使用，不再多插一拍。AMOCAS.Q 的高半字不进 ALU。
-// storeHit、storeReplay、atomicReplay 都要握手。对端没接住，本级就不走。
+// 原子完成与重试共用一个响应缓冲，LSU 可反压。
 package YQH.cache
 
 import chisel3._
@@ -26,8 +26,14 @@ object MainPipeSrc {
   def REFILL = 3.U(2.W)
 }
 
+
+
+class StoreBufferReq(implicit p: DCacheParameters) extends DCacheBundle{
+
+}
+
 class MainPipeReq(implicit p: DCacheParameters) extends DCacheBundle {
-  val cmd = UInt(M_SZ.W)
+  val cmd = UInt(M_SZ.W) // 具体什么操作
   val vaddr = UInt(VAddrBits.W)
   val addr = UInt(PAddrBits.W)
   val tagAlias = UInt(chi.tagAliasBits.W)
@@ -64,13 +70,6 @@ class MainPipeProbeResp(implicit p: DCacheParameters) extends DCacheBundle {
   val coh = UInt(2.W)
   val hasData = Bool()
   val passDirty = Bool()
-}
-
-class MainPipeAtomicResp(implicit p: DCacheParameters) extends DCacheBundle {
-  val id = UInt(reqIdWidth.W)
-  val cmd = UInt(M_SZ.W)
-  val data = UInt(QuadWordBits.W)
-  val success = Bool()
 }
 
 class MainPipeMsInfo(implicit p: DCacheParameters) extends DCacheBundle {
@@ -111,7 +110,7 @@ class MainPipeIO(implicit p: DCacheParameters) extends DCacheBundle {
   val probe = Flipped(DecoupledIO(new MainPipeReq))
   val refill = Flipped(DecoupledIO(new MainPipeReq))
   val store = Flipped(DecoupledIO(new DCacheLineReq))
-  val atomic = Flipped(DecoupledIO(new MainPipeReq))
+  val atomic = Flipped(DecoupledIO(new AtomicReq))
 
   val tagRead = DecoupledIO(new TagReadReq)
   val tagResp = Input(Vec(nways, UInt(tagBits.W)))
@@ -143,9 +142,7 @@ class MainPipeIO(implicit p: DCacheParameters) extends DCacheBundle {
   // 与 WriteBackQueue.req 同一类型，顶层可以直接 <>。
   val wbReq = DecoupledIO(new WriteBackReq)
   val probeResp = DecoupledIO(new MainPipeProbeResp)
-  val atomicResp = DecoupledIO(new MainPipeAtomicResp)
-  // occupyFail 时让 AtomicsUnit 以后重发。miss 已经被收下时不要走这条，等 refill 的 atomicResp。
-  val atomicReplay = DecoupledIO(new DCacheLineResp)
+  val atomicResp = DecoupledIO(new AtomicResp)
   val storeHit = DecoupledIO(new DCacheLineResp)
   val storeReplay = DecoupledIO(new DCacheLineResp)
 
@@ -369,7 +366,17 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
     s1_hold.snpTxnId := 0.U
     s1_hold.replaceWay := 0.U
   }.elsewhen(io.atomic.fire) {
-    fillCommon(s1_hold, io.atomic.bits, atomicSet, MainPipeSrc.ATOMIC)
+    val req = io.atomic.bits
+    s1_hold := 0.U.asTypeOf(new MainPipeHold)
+    s1_hold.src := MainPipeSrc.ATOMIC
+    s1_hold.cmd := req.cmd
+    s1_hold.addr := req.addr
+    s1_hold.vaddr := req.vaddr
+    s1_hold.set := atomicSet
+    s1_hold.wordIdx := req.word_idx
+    s1_hold.amoData := req.amoData
+    s1_hold.amoMask := req.amoMask
+    s1_hold.amoCmp := req.amoCmp
   }
 
   // s1：tag / meta 在 s0 fire 的下一拍才有效。停住以后用锁存，不再读口。
@@ -552,16 +559,14 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   io.storeReplay.bits.miss := false.B
   io.storeReplay.bits.replay := true.B
   io.storeReplay.bits.id := s2_hold.id
-  // s3 的 atomicReplay 在下面和这里共用这个口。s3 优先，避免 fire 把 s2 一起带走。
-  val s2Replay = Wire(Bool())
-  val s3Replay = Wire(Bool())
-  s2Replay := atomicNeedReplay && !s3Replay
-  io.atomicReplay.valid := s2Replay || s3Replay
-  io.atomicReplay.bits.miss := false.B
-  io.atomicReplay.bits.replay := true.B
-  io.atomicReplay.bits.id := Mux(s3Replay, s3_hold.id, s2_hold.id)
+  // s3 的完成或重试优先；只有被缓冲接收的那一级才能因这条响应离开。
+  val respQ = Module(new Queue(new AtomicResp, 1))
+  io.atomicResp <> respQ.io.deq
+  val s3Respond = Wire(Bool())
+  val s2Replay = atomicNeedReplay && !s3Respond
+  val s3RespFire = s3Respond && respQ.io.enq.fire
   val storeLeave = s2_store && s2_need_miss && (missAccepted || io.storeReplay.fire)
-  val atomicLeave = s2_atomic && s2_need_miss && (missAccepted || (s2Replay && io.atomicReplay.fire))
+  val atomicLeave = s2_atomic && s2_need_miss && (missAccepted || (s2Replay && respQ.io.enq.fire))
   val missLeave = storeLeave || atomicLeave
 
   val dataOk2 = !s2_need_data || s2_got || io.dataResp.valid
@@ -586,8 +591,8 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   val s3_replace_addr = Reg(UInt(PAddrBits.W))
   val s3_word = Reg(Vec(DCacheBanks, UInt(DCacheWordBits.W)))
   val s3_refill = Reg(new MainPipeRefillInfo)
-  // 0 tag，1 meta，2 data，3 第一笔写回，4 probeResp，5 atomicResp，6 storeHit，7 第二笔写回，8 atomicReplay。
-  val sent = RegInit(VecInit(Seq.fill(9)(false.B)))
+  // 0 tag，1 meta，2 data，3 第一笔写回，4 probeResp，5 原子响应入队，6 storeHit，7 第二笔写回。
+  val sent = RegInit(VecInit(Seq.fill(8)(false.B)))
 
   when(s2_fire) {
     s3_hold := s2_hold
@@ -614,9 +619,8 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
     when(io.wbReq.fire && !sent(3)) { sent(3) := true.B }
     when(io.wbReq.fire && sent(3)) { sent(7) := true.B }
     when(io.probeResp.fire) { sent(4) := true.B }
-    when(io.atomicResp.fire) { sent(5) := true.B }
+    when(s3RespFire) { sent(5) := true.B }
     when(io.storeHit.fire) { sent(6) := true.B }
-    when(s3Replay && io.atomicReplay.fire) { sent(8) := true.B }
   }
 
   val s3_store = s3_valid && s3_hold.src === MainPipeSrc.STORE
@@ -632,7 +636,11 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   val lrsc_addr = Reg(UInt(PAddrBits.W))
   val lrsc_count = RegInit(0.U(6.W))
   val lineMatch = lineAddr(s3_hold.addr) === lrsc_addr
-  val scOk = s3_sc && s3_write_hit && lineMatch && lrsc_count > 8.U
+  // 在 s3 首拍判定；数组写口或响应阻塞时，计数器继续走，但不能改变本次 SC 的决定。
+  val s3First = RegNext(s2_fire, false.B)
+  val resvValid = lrsc_count > 8.U
+  val s3ResvValid = Mux(s3First, resvValid, RegEnable(resvValid, s3First))
+  val scOk = s3_sc && s3_write_hit && lineMatch && s3ResvValid
 
   val bank0 = s3_hold.wordIdx
   val bank1 = s3_hold.wordIdx +% 1.U
@@ -795,7 +803,6 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
       channelDone(doData, io.dataWrite.fire, 2) &&
       channelDone(doWb1, wb1Fire, 3) &&
       channelDone(doWb2, wb2Fire, 7)
-  s3Replay := s3_valid && doS3Replay && !sent(8) && writesDone
   io.probeResp.valid := s3_valid && doProbeResp && !sent(4) && writesDone
   io.probeResp.bits.id := s3_hold.id
   io.probeResp.bits.hit := s3_hit
@@ -803,11 +810,13 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   io.probeResp.bits.hasData := probeNeedWb
   io.probeResp.bits.passDirty := s3_hit && s3_coh === MetaState.UD
 
-  io.atomicResp.valid := s3_valid && doAtomicResp && !sent(5) && writesDone
-  io.atomicResp.bits.id := s3_hold.id
-  io.atomicResp.bits.cmd := s3_hold.cmd
-  io.atomicResp.bits.data := Cat(Mux(twoBanks3, old1, 0.U), old0)
-  io.atomicResp.bits.success := Mux(s3_hold.cmd === M_XSC, scOk, Mux(cmdIsCas, !casFail, true.B))
+  s3Respond := s3_valid && (doAtomicResp || doS3Replay) && !sent(5) && writesDone
+  val replayResp = s2Replay || (s3Respond && doS3Replay)
+  val oldData = Cat(Mux(twoBanks3, old1, 0.U), old0)
+  respQ.io.enq.valid := s3Respond || s2Replay
+  respQ.io.enq.bits.replay := replayResp
+  respQ.io.enq.bits.data := Mux(replayResp, 0.U, Mux(s3_sc, (!scOk).asUInt, oldData))
+  respQ.io.enq.bits.lr_sc_valid := !replayResp && s3ResvValid
 
   io.storeHit.valid := s3_valid && s3_store && !sent(6) && writesDone
   io.storeHit.bits.miss := false.B
@@ -821,9 +830,8 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
     channelDone(doWb1, wb1Fire, 3) &&
     channelDone(doWb2, wb2Fire, 7) &&
     channelDone(doProbeResp, io.probeResp.fire, 4) &&
-    channelDone(doAtomicResp, io.atomicResp.fire, 5) &&
-    channelDone(s3_store, io.storeHit.fire, 6) &&
-    channelDone(doS3Replay, s3Replay && io.atomicReplay.fire, 8)
+    channelDone(doAtomicResp || doS3Replay, s3RespFire, 5) &&
+    channelDone(s3_store, io.storeHit.fire, 6)
   s3_ready := !s3_valid || s3_done
 
   io.mainpipeInfo.s3Done := s3_done && s3_refill_req
@@ -844,7 +852,7 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   io.snoopNotice.bits.finalCoh := MetaState.I
   io.snoopNotice.bits.takeBuffer := false.B
   io.snoopNotice.bits.drop := true.B
-  io.busy := s1_valid || s2_valid || s3_valid
+  io.busy := s1_valid || s2_valid || s3_valid || respQ.io.deq.valid
 
   val probeClears = s3_done && s3_probe && lineMatch && lrsc_count =/= 0.U
   val scClears = s3_done && s3_sc
@@ -860,7 +868,7 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
     lrsc_count := lrsc_count - 1.U
   }
 
-  io.lrsc_blocked_block.valid := lrsc_count > 8.U && !clearing
+  io.lrsc_blocked_block.valid := resvValid && !clearing
   io.lrsc_blocked_block.bits := lrsc_addr
   io.update_resv_set := lrSets
   io.block_lr := (lrsc_count =/= 0.U && !clearing) || lrSets
@@ -896,8 +904,6 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
   assert(!s3_valid || !sharedStore, "store data cannot be merged into a shared refill")
   assert(!s2Replay || !io.missResp.handled,
     "s2 atomic replay must not accept the miss")
-  assert(!(s2Replay && s3Replay),
-    "s2 and s3 must not drive atomicReplay together")
   assert(!doAtomicResp || !doS3Replay,
     "atomic completion and atomic replay are mutually exclusive")
   assert(!s3_valid || !refillErr || !doInstall,
