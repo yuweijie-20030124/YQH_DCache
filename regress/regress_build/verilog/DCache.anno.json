@@ -9,145 +9,145 @@
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_0:TagArray/banks_0:TagSRAMBank",
-    "index":0.02857142857142857
+    "index":0.027777777777777776
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_1",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_0:TagArray/banks_1:TagSRAMBank/tagSram:SRAMTemplate",
-    "index":0.05714285714285714
+    "index":0.05555555555555555
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank_1",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_0:TagArray/banks_1:TagSRAMBank",
-    "index":0.08571428571428572
+    "index":0.08333333333333333
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagArray",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_0:TagArray",
-    "index":0.11428571428571428
+    "index":0.1111111111111111
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_2",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_1:TagArray/banks_0:TagSRAMBank/tagSram:SRAMTemplate",
-    "index":0.14285714285714285
+    "index":0.1388888888888889
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank_2",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_1:TagArray/banks_0:TagSRAMBank",
-    "index":0.17142857142857143
+    "index":0.16666666666666666
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_3",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_1:TagArray/banks_1:TagSRAMBank/tagSram:SRAMTemplate",
-    "index":0.2
+    "index":0.19444444444444445
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank_3",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_1:TagArray/banks_1:TagSRAMBank",
-    "index":0.22857142857142856
+    "index":0.2222222222222222
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagArray_1",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_1:TagArray",
-    "index":0.2571428571428571
+    "index":0.25
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_4",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_2:TagArray/banks_0:TagSRAMBank/tagSram:SRAMTemplate",
-    "index":0.2857142857142857
+    "index":0.2777777777777778
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank_4",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_2:TagArray/banks_0:TagSRAMBank",
-    "index":0.3142857142857143
+    "index":0.3055555555555556
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_5",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_2:TagArray/banks_1:TagSRAMBank/tagSram:SRAMTemplate",
-    "index":0.34285714285714286
+    "index":0.3333333333333333
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagSRAMBank_5",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_2:TagArray/banks_1:TagSRAMBank",
-    "index":0.37142857142857144
+    "index":0.3611111111111111
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|TagArray_2",
     "duplicate":"~DCache|DCache/tags:DuplicatedTagArray/arrays_2:TagArray",
-    "index":0.4
+    "index":0.3888888888888889
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_6",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_0:SRAMTemplate_6",
-    "index":0.4857142857142857
+    "index":0.4722222222222222
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_7",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_1:SRAMTemplate_6",
-    "index":0.5142857142857142
+    "index":0.5
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_8",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_2:SRAMTemplate_6",
-    "index":0.5428571428571428
+    "index":0.5277777777777778
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_9",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_3:SRAMTemplate_6",
-    "index":0.5714285714285714
+    "index":0.5555555555555556
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_10",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_4:SRAMTemplate_6",
-    "index":0.6
+    "index":0.5833333333333334
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_11",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_5:SRAMTemplate_6",
-    "index":0.6285714285714286
+    "index":0.6111111111111112
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_12",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_6:SRAMTemplate_6",
-    "index":0.6571428571428571
+    "index":0.6388888888888888
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|SRAMTemplate_13",
     "duplicate":"~DCache|DCache/data:BankedDataArray/dataBank_7:SRAMTemplate_6",
-    "index":0.6857142857142857
+    "index":0.6666666666666666
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|LoadPipe",
     "duplicate":"~DCache|DCache/loads_0:LoadPipe",
-    "index":0.7428571428571429
+    "index":0.7222222222222222
   },
   {
     "class":"firrtl.transforms.DedupedResult",
     "original":"~DCache|LoadPipe_1",
     "duplicate":"~DCache|DCache/loads_1:LoadPipe",
-    "index":0.7714285714285715
+    "index":0.75
   },
   {
     "class":"firrtl.EmitAllModulesAnnotation",
@@ -183,13 +183,6 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_0_s2_first_hit",
-    "sources":[
-      "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
     "sink":"~DCache|DCache>io_store_replay_resp_bits_replay",
     "sources":[
       "~DCache|DCache>io_load_1_s2_kill",
@@ -199,6 +192,14 @@
   {
     "class":"firrtl.transforms.CombinationalPath",
     "sink":"~DCache|DCache>io_load_0_resp_bits_mshr_id",
+    "sources":[
+      "~DCache|DCache>io_load_0_s2_kill",
+      "~DCache|DCache>io_load_1_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_load_0_resp_bits_need_fast_replay",
     "sources":[
       "~DCache|DCache>io_load_0_s2_kill",
       "~DCache|DCache>io_load_1_s2_kill"
@@ -245,8 +246,35 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_load_0_s1_fast_replay",
+    "sources":[
+      "~DCache|DCache>io_load_0_s1_kill",
+      "~DCache|DCache>io_load_0_s1_paddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
+      "~DCache|DCache>io_load_1_s1_kill",
+      "~DCache|DCache>io_load_1_s1_paddr",
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
     "sink":"~DCache|DCache>io_load_1_resp_bits_mshr_id",
     "sources":[
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_atomics_req_ready",
+    "sources":[
+      "~DCache|DCache>io_store_req_valid",
+      "~DCache|DCache>io_atomics_req_bits_vaddr",
+      "~DCache|DCache>io_store_req_bits_vaddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
       "~DCache|DCache>io_load_1_s2_kill",
       "~DCache|DCache>io_load_0_s2_kill"
     ]
@@ -261,38 +289,16 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_store_req_ready",
-    "sources":[
-      "~DCache|DCache>io_store_req_bits_vaddr",
-      "~DCache|DCache>io_store_replay_resp_ready",
-      "~DCache|DCache>io_atomics_replay_ready",
-      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
-      "~DCache|DCache>io_atomics_resp_ready",
-      "~DCache|DCache>io_load_1_s2_kill",
-      "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_1_s1_disable_fast_wakeup",
+    "sink":"~DCache|DCache>io_load_1_req_ready",
     "sources":[
       "~DCache|DCache>io_load_1_s1_kill",
-      "~DCache|DCache>io_load_1_s1_paddr_dup_dcache"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_0_s2_mq_nack",
-    "sources":[
-      "~DCache|DCache>io_load_0_s2_kill",
-      "~DCache|DCache>io_load_1_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_1_s2_first_hit",
-    "sources":[
-      "~DCache|DCache>io_load_1_s2_kill"
+      "~DCache|DCache>io_load_1_s1_paddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
+      "~DCache|DCache>io_load_0_s1_kill",
+      "~DCache|DCache>io_load_0_s1_paddr",
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
     ]
   },
   {
@@ -334,25 +340,20 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_0_req_ready",
+    "sink":"~DCache|DCache>io_forwardChi_bits_half",
     "sources":[
-      "~DCache|DCache>io_load_0_s1_kill",
-      "~DCache|DCache>io_load_0_s1_paddr_dup_dcache",
-      "~DCache|DCache>io_store_replay_resp_ready",
-      "~DCache|DCache>io_atomics_replay_ready",
-      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
-      "~DCache|DCache>io_atomics_resp_ready",
-      "~DCache|DCache>io_load_1_s1_kill",
-      "~DCache|DCache>io_load_1_s1_paddr_dup_dcache",
-      "~DCache|DCache>io_load_1_s2_kill",
-      "~DCache|DCache>io_load_0_s2_kill"
+      "~DCache|DCache>io_l2_rxDat_bits_dataID"
     ]
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_forwardChi_bits_half",
+    "sink":"~DCache|DCache>io_store_req_ready",
     "sources":[
-      "~DCache|DCache>io_l2_rxDat_bits_dataID"
+      "~DCache|DCache>io_store_req_bits_vaddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
     ]
   },
   {
@@ -373,32 +374,10 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_0_s2_hit",
+    "sink":"~DCache|DCache>io_load_1_s1_disable_fast_wakeup",
     "sources":[
-      "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_1_s2_mq_nack",
-    "sources":[
-      "~DCache|DCache>io_load_1_s2_kill",
-      "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_atomics_req_ready",
-    "sources":[
-      "~DCache|DCache>io_store_req_valid",
-      "~DCache|DCache>io_atomics_req_bits_vaddr",
-      "~DCache|DCache>io_store_req_bits_vaddr",
-      "~DCache|DCache>io_store_replay_resp_ready",
-      "~DCache|DCache>io_atomics_replay_ready",
-      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
-      "~DCache|DCache>io_atomics_resp_ready",
-      "~DCache|DCache>io_load_1_s2_kill",
-      "~DCache|DCache>io_load_0_s2_kill"
+      "~DCache|DCache>io_load_1_s1_kill",
+      "~DCache|DCache>io_load_1_s1_paddr"
     ]
   },
   {
@@ -429,33 +408,24 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_atomics_replay_valid",
+    "sink":"~DCache|DCache>io_load_0_req_ready",
     "sources":[
-      "~DCache|DCache>io_load_1_s2_kill",
-      "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_1_s2_hit",
-    "sources":[
-      "~DCache|DCache>io_load_1_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_1_req_ready",
-    "sources":[
-      "~DCache|DCache>io_load_1_s1_kill",
-      "~DCache|DCache>io_load_1_s1_paddr_dup_dcache",
-      "~DCache|DCache>io_store_replay_resp_ready",
-      "~DCache|DCache>io_atomics_replay_ready",
-      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
-      "~DCache|DCache>io_atomics_resp_ready",
       "~DCache|DCache>io_load_0_s1_kill",
-      "~DCache|DCache>io_load_0_s1_paddr_dup_dcache",
+      "~DCache|DCache>io_load_0_s1_paddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
+      "~DCache|DCache>io_load_1_s1_kill",
+      "~DCache|DCache>io_load_1_s1_paddr",
       "~DCache|DCache>io_load_1_s2_kill",
       "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_load_0_s1_disable_fast_wakeup",
+    "sources":[
+      "~DCache|DCache>io_load_0_s1_kill",
+      "~DCache|DCache>io_load_0_s1_paddr"
     ]
   },
   {
@@ -469,6 +439,15 @@
     "class":"firrtl.transforms.CombinationalPath",
     "sink":"~DCache|DCache>io_load_1_resp_bits_replay",
     "sources":[
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_atomics_lr_block",
+    "sources":[
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
       "~DCache|DCache>io_load_1_s2_kill",
       "~DCache|DCache>io_load_0_s2_kill"
     ]
@@ -491,8 +470,30 @@
   },
   {
     "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_load_1_s1_fast_replay",
+    "sources":[
+      "~DCache|DCache>io_load_1_s1_kill",
+      "~DCache|DCache>io_load_1_s1_paddr",
+      "~DCache|DCache>io_store_replay_resp_ready",
+      "~DCache|DCache>io_store_main_pipe_hit_resp_ready",
+      "~DCache|DCache>io_load_0_s1_kill",
+      "~DCache|DCache>io_load_0_s1_paddr",
+      "~DCache|DCache>io_load_1_s2_kill",
+      "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
     "sink":"~DCache|DCache>io_load_0_resp_valid",
     "sources":[
+      "~DCache|DCache>io_load_0_s2_kill"
+    ]
+  },
+  {
+    "class":"firrtl.transforms.CombinationalPath",
+    "sink":"~DCache|DCache>io_load_1_resp_bits_need_fast_replay",
+    "sources":[
+      "~DCache|DCache>io_load_1_s2_kill",
       "~DCache|DCache>io_load_0_s2_kill"
     ]
   },
@@ -502,14 +503,6 @@
     "sources":[
       "~DCache|DCache>io_load_1_s2_kill",
       "~DCache|DCache>io_load_0_s2_kill"
-    ]
-  },
-  {
-    "class":"firrtl.transforms.CombinationalPath",
-    "sink":"~DCache|DCache>io_load_0_s1_disable_fast_wakeup",
-    "sources":[
-      "~DCache|DCache>io_load_0_s1_kill",
-      "~DCache|DCache>io_load_0_s1_paddr_dup_dcache"
     ]
   }
 ]
