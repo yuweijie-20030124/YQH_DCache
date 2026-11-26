@@ -98,7 +98,7 @@ class LoadPipe(id: Int)(implicit p: DCacheParameters) extends DCacheModule with 
   val s1_bank_mask = Mux(s1_is128, ((s1_bank_oh << 1)(DCacheBanks - 1, 0) | s1_bank_oh), s1_bank_oh)
 
   io.banked_data_read.valid := s1_need_data && s2_ready
-  io.banked_data_read.bits.way_en := Fill(nways, 1.U(1.W))
+  io.banked_data_read.bits.way_en := s1_tag_way
   io.banked_data_read.bits.addr := s1_req.vaddr
   io.banked_data_read.bits.addr_dup := s1_req.vaddr
   io.banked_data_read.bits.bankMask := s1_bank_mask

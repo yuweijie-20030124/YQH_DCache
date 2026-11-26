@@ -479,6 +479,7 @@ class MainPipe(implicit p: DCacheParameters) extends DCacheModule with MemoryOpC
 
   io.dataRead.valid := s1_valid && s1_need_data && s2_ready
   io.dataRead.bits.addr := idxAddr(s1_hold.addr, s1_hold.set)
+  io.dataRead.bits.wayEn := UIntToOH(chosenWay1, nways)
   io.dataRead.bits.bankMask := s1_bank_mask
   val s1_data_ok = !s1_need_data || io.dataRead.ready
   s1_fire := s1_valid && s2_ready && s1_data_ok && !s1_pick_stall

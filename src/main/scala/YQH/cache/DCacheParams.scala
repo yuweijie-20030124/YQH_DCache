@@ -11,6 +11,9 @@ import anserl2.compactchi.{CompactChiParams, CompactChiUpstreamNodeId}
  * 并发请求能力和队列深度。
  */
 
+// 当前仅选择 DataArray 的组织方式，不实例化路预测器。
+case class DWPUParameters(enWPU: Boolean = false)
+
 case class DCacheParameters(
     nSets       :Int = 256   ,
     nWays       :Int = 4     ,
@@ -49,6 +52,7 @@ case class DCacheParameters(
     VAddrBits   :Int  = 48  ,
     XLEN        :Int  = 64  ,
     reqIdWidth  :Int  = 5,
+    dwpuParam: DWPUParameters = DWPUParameters(),
 
 ) {
   // TagAlias 位数不能写在 chi 的默认参数里：Scala 默认参数引用不到前面的字段。

@@ -220,7 +220,8 @@ class DCache(implicit p:DCacheParameters) extends DCacheModule {
 
   val tags = Module(new DuplicatedTagArray)
   val meta = Module(new MetaArray)
-  val data = Module(new BankedDataArray)
+  val bankedDataArray: AbstractBankedDataArray =
+    if (p.dwpuParam.enWPU) Module(new SramedDataArray) else Module(new BankedDataArray)
   val loads = Seq.tabulate(loadPipelineWidth)(i => Module(new LoadPipe(i)))
   val pipe = Module(new MainPipe)
   val miss = Module(new MissQueue)
@@ -236,10 +237,10 @@ class DCache(implicit p:DCacheParameters) extends DCacheModule {
     meta.io.read(i) <> ld.meta_read
     ld.tag_resp := tags.io.resp(i)
     ld.meta_resp := meta.io.resp(i)
-    data.io.load(i) <> ld.banked_data_read
-    ld.banked_data_resp := data.io.loadResp(i)
-    ld.bank_conflict := data.io.bankConflict(i)
-    ld.disable_ld_fast_wakeup := false.B
+    bankedDataArray.io.load(i) <> ld.banked_data_read
+    ld.banked_data_resp := bankedDataArray.io.loadResp(i)
+    ld.bank_conflict := bankedDataArray.io.bankConflict(i)
+    ld.disable_ld_fast_wakeup := bankedDataArray.io.disable_ld_fast_wakeup(i)
     ld.unique_occupy_fail := miss.io.occupyFail(i)
     miss.io.occupySet(i).valid := ld.unique_occupy_valid
     miss.io.occupySet(i).bits := ld.unique_occupy_set
@@ -256,9 +257,9 @@ class DCache(implicit p:DCacheParameters) extends DCacheModule {
   mp.metaResp := meta.io.resp(loadPipelineWidth)
   tags.io.write <> mp.tagWrite
   meta.io.write <> mp.metaWrite
-  data.io.line <> mp.dataRead
-  mp.dataResp := data.io.lineResp
-  data.io.write <> mp.dataWrite
+  bankedDataArray.io.line <> mp.dataRead
+  mp.dataResp := bankedDataArray.io.lineResp
+  bankedDataArray.io.write <> mp.dataWrite
 
   arb.io.in(0) <> mp.missReq
   arb.io.in(1) <> loads(0).io.miss_req
