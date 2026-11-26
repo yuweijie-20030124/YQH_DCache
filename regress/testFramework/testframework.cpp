@@ -55,18 +55,17 @@ const TestCase& find_test(const std::string& name) {
 const std::vector<TestCase>& available_tests() {
     static const std::vector<TestCase> tests = {
         {"single_load_miss", TestKind::SingleLoadMiss, run_single_load_miss},
-        // to be add more testcase
+        {"mixed_issue", TestKind::MixedIssue, run_mixed_issue},
     };
     return tests;
 }
 
-void run_one_test(yqh::regress::tests::TestOptions option,const TestCase& one_test_name){
-    printf("you in function'run_one_test' %s\n",one_test_name.name);
+CycleRequests run_one_test(const TestOptions& options, const TestCase& test, Cycle cycle) {
+    if (options.testName != test.name) throw std::invalid_argument("selected testcase differs from --test");
+    TestProgram program(cycle);
+    test.run(program);
+    return program.requests();
 }
-
-// void test_begin(yqh::regress::tests::TestOptions option,){
-
-// }
 
 }  // namespace tests
 }  // namespace regress

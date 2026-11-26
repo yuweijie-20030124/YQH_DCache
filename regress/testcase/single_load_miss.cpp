@@ -1,20 +1,10 @@
-// #include <cstdlib>
-// #include <cerrno>
-// #include <stdexcept>
+#include "../testFramework/test_program.h"
 
-#include "testframework.h"
-
-namespace yqh {
-namespace regress {
-namespace tests {
-
-void run_single_load_miss(TestDut&) {
-    // 同一个 tick 之前可以提交多条操作；do_load 自己不推进时钟。
-    // test.do_load(config.loadAddress, LoadExpectation::Miss);
-    // test.tick();
-    // 返回后由运行框架 finish：继续推进、检查并排空，不在这里写等待循环。
+namespace yqh::regress::tests {
+void run_single_load_miss(TestProgram& program) {
+    // 前置条件：复位后该行尚未装入 DCache。
+    constexpr LoadOp loadA{.id = 1, .vaddr = 0x80001000, .paddr = 0x80001000,
+                           .pc = 0x80000000, .expect = LoadExpectation::Miss};
+    program.at_cycle(0).do_load(pipe0, loadA);
 }
-
-}  // namespace tests
-}  // namespace regress
-}  // namespace yqh
+} // namespace yqh::regress::tests

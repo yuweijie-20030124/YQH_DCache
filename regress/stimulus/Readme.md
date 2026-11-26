@@ -1,0 +1,1 @@
+这个文件会接受测试用例中的do_load do_store等操作，然后按照dcache逐周期的方式，load第一个时钟周期发va，pc等请求字段，第二个时钟周期发s1_kill s1_paddr等操作。

@@ -110,54 +110,255 @@ module IdealL2(
 );
 //********************************** Import DPIC **********************************//
 // import "DPI-C" function  void DPIC_
+always @(posedge clock) begin
+    // TXREQ
+    // if ()
+end
 
 //********************************** DCACHE TXEVT **********************************//
+logic txevt_ready;
+logic txevt_valid;
+logic txevt_fire;
 
+// TXEVT Fire
+assign txevt_fire = txevt_valid && txevt_ready;
 
-//********************************** DCACHE TXREQ **********************************//
-logic rxreq_ready;
-logic rxreq_valid;
-logic rxreq_fire;
-
-// input assign
-assign rxreq_valid = io_l2_req_valid;
+// input assign 
+assign txevt_valid = io_l2_evt_valid;
 
 always @(posedge clock) begin
     if(reset) begin
-        rxreq_ready <= 1'b0;
+        txevt_ready <= 1'b0;
     end
     else begin
-        rxreq_ready <= 1'b1;
+        txevt_ready <= 1'b1;
     end
 end
 
-assign io_l2_req_ready = rxreq_ready;
+//********************************** DCACHE TXREQ **********************************//
+logic txreq_ready;
+logic txreq_valid;
+logic txreq_fire;
 
-// DCache TXREQ Fire
-assign rxreq_fire = rxreq_valid && rxreq_ready;
+// TXREQ Fire
+assign txreq_fire = txreq_valid && txreq_ready;
 
 always @(posedge clock) begin
-    if(rxreq_fire) begin
-        //dpic
+    if(txreq_fire) begin
+        //dpic 理想l2接收txreq请求
     end
 
 end
+
+// input assign
+assign txreq_valid = io_l2_req_valid;
+
+always @(posedge clock) begin
+    if(reset) begin
+        txreq_ready <= 1'b0;
+    end
+    else begin
+        txreq_ready <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_req_ready = txreq_ready;
 
 
 //********************************** DCACHE RXSNP **********************************//
+logic rxsnp_ready;
+logic rxsnp_valid;
+logic rxsnp_fire;
+
+// RXSNP Fire
+assign rxsnp_fire = rxsnp_valid && rxsnp_ready;
+
+always @(posedge clock) begin
+    if(rxsnp_fire) begin
+        //dpic 理想l2接收rxsnp请求
+    end
+
+end
+
+// input assign
+assign rxsnp_ready = io_l2_rxSnp_ready;
+
+always @(posedge clock) begin
+    if(reset) begin
+        rxsnp_valid <= 1'b0;
+    end
+    else begin
+        rxsnp_valid <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_rxSnp_valid = rxsnp_valid;
 
 
 //********************************** DCACHE TXRSP **********************************//
+logic txrsp_ready;
+logic txrsp_valid;
+logic txrsp_fire;
+
+// TXRSP Fire
+assign txrsp_fire = txrsp_valid && txrsp_ready;
+
+always @(posedge clock) begin
+    if(txrsp_fire) begin
+        //dpic 理想l2接收txrsp请求
+    end
+
+end
+
+// input assign
+assign txrsp_valid = io_l2_req_valid;
+
+always @(posedge clock) begin
+    if(reset) begin
+        txrsp_ready <= 1'b0;
+    end
+    else begin
+        txrsp_ready <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_txRsp_ready = txrsp_ready;
 
 
 //********************************** DCACHE TXDAT **********************************//
+logic txdat_ready;
+logic txdat_valid;
+logic txdat_fire;
+
+// TXDAT Fire
+assign txdat_fire = txdat_valid && txdat_ready;
+
+always @(posedge clock) begin
+    if(txdat_fire) begin
+        //dpic 理想l2接收txdat请求
+    end
+end
+
+// input assign
+assign txdat_valid = io_l2_req_valid;
+
+always @(posedge clock) begin
+    if(reset) begin
+        txdat_ready <= 1'b0;
+    end
+    else begin
+        txdat_ready <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_txDat_ready = txdat_ready;
 
 
 //********************************** DCACHE RXRSP **********************************//
+logic rxrsp_ready;
+logic rxrsp_valid;
+logic rxrsp_fire;
 
+// RXRSP Fire
+assign rxrsp_fire = rxrsp_valid && rxrsp_ready;
+
+always @(posedge clock) begin
+    if(rxrsp_fire) begin
+        //dpic 理想l2接收rxrsp请求
+    end
+
+end
+
+// input assign
+assign rxrsp_ready = io_l2_rxSnp_ready;
+
+always @(posedge clock) begin
+    if(reset) begin
+        rxrsp_valid <= 1'b0;
+    end
+    else begin
+        rxrsp_valid <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_rxRsp_valid = rxrsp_valid;
 
 //********************************** DCACHE RXDAT **********************************//
+logic rxdat_ready;
+logic rxdat_valid;
+logic rxdat_fire;
 
+// RXDAT Fire
+assign rxdat_fire = rxdat_valid && rxdat_ready;
+
+always @(posedge clock) begin
+    if(rxdat_fire) begin
+        //dpic 理想l2接收rxdat请求
+    end
+
+end
+
+// input assign
+assign rxdat_ready = io_l2_rxSnp_ready;
+
+always @(posedge clock) begin
+    if(reset) begin
+        rxdat_valid <= 1'b0;
+    end
+    else begin
+        rxdat_valid <= 1'b1;
+    end
+end
+
+// output assign 
+assign io_l2_rxDat_valid = rxdat_valid;
+
+
+
+//********************************** ASSERTION **********************************//
+//一些暂时无用的信号可以assert掉
+always @(posedge clock) begin
+    // TXREQ
+    if (txreq_fire) begin
+        assert (io_l2_req_bits_srcID == 7'd3)
+        else $error("TXREQ srcID mismatch: got %0d, expected 3", io_l2_req_bits_srcID);
+        assert (io_l2_req_bits_ns == 1'b0)
+        else $error("TXREQ ns mismatch: got %0b, expected 0", io_l2_req_bits_ns);
+        assert (io_l2_req_bits_memAttr == 4'b0000)
+        else $error("TXREQ memAttr mismatch: got %0b, expected 0000", io_l2_req_bits_memAttr);
+        assert (io_l2_req_bits_traceTag == 1'b0)
+        else $error("TXREQ traceTag mismatch: got %0b, expected 0", io_l2_req_bits_traceTag);
+    end
+    // TXEVT
+    if (txevt_fire) begin
+    
+    end
+    // RXSNP
+    if (rxsnp_fire) begin
+
+    end
+    // TXRSP
+    if (txrsp_fire) begin
+
+    end
+    // TXDAT
+    if (txdat_fire) begin
+
+    end
+    // RXRSP
+    if (rxrsp_fire) begin
+
+    end
+    // RXDAT
+    if (rxdat_fire) begin
+
+    end
+end
 
 
 endmodule
