@@ -40,8 +40,12 @@ int main(int argc, char** argv) {
         // }
         
         else {
-            run_one_test(options,one_test_name);
+        // stimulation::init();
+        
+        // stimulation::go();
+            run_one_test(options, one_test_name, 0);
             // run_test(options, yqh::regress::tests::find_test(options.testName)); //test add must be in[0x80000000 ~ 0x8FFFFFFF]
+        // stimulation::close();
         }
         return 0;
 }

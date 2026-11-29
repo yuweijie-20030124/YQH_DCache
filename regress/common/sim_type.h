@@ -18,13 +18,32 @@ namespace regress {
 using Byte = std::uint8_t;
 using Address = std::uint64_t;
 using Cycle = std::uint64_t;
+using alias_t = std::uint8_t;
+using OpId = std::bitset<6>;
 
+//lqidx
+using ldptr_width_t = std::uint8_t;
+using lqptr_flag_t  = bool;
+using lqptr_value_t = std::uint8_t;
+
+//lsu cmd
+using lsu_cmd_t = std::bitset<5>;
+//store data & mask
+using store_data_t = std::array<Byte, config::kCacheLineBytes>;
+using store_mask_t = std::bitset<config::kCacheLineBytes>;
+// cmoopcode 暂时不知道改什么好
+using cmo_opcode_t = std::bitset<6>;
+
+using amodata_t = std::bitset<128>;
+using amomask_t = std::bitset<16>;
+using amocmp_t  = std::bitset<128>;
+
+using snoopopcode_t = std::bitset<2>;
 using TxnId = std::uint8_t;
 using DbId = std::uint8_t;
 using CpuReqId = std::uint8_t;
 using MshrId = std::uint8_t;
 using NodeId = std::uint8_t;
-
 // -----------------------------------------------------------------------------
 // Fixed-size data images
 // -----------------------------------------------------------------------------

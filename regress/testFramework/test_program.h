@@ -6,44 +6,58 @@
 
 namespace yqh::regress::tests {
 
-using OpId = std::uint64_t; // 用例内的逻辑操作号
 
-enum class KillAt { None, S1, S2 };
-enum class LoadExpectation { Any, Hit, Miss };
-enum class CmoKind { Clean, Flush, Invalidate };
 enum class AtomicKind { Add }; // 首批混合用例使用 AMOADD
+enum class SnoopKind { MakeInvalid, ToInvalid, ToShared, ToClean };
 
-struct LoadOp {
+struct LoadOp { // only loadpipe input
+    bool valid;
+    bool s1_kill;
+    bool s2_kill;
+    Address s0_pc;
+    bool is128Req;
+    Address s1_paddr;
+    lsu_cmd_t cmd; //普通load00000 读预取00010 写预取00011 
+    Address vaddr;
     OpId id;
+    ldptr_width_t ldptr_width;
+    lqptr_flag_t lqptr_flag;
+    lqptr_value_t lqptr_value;
+};
+
+struct StoreOp { // only storebuffer to dcache input
+    bool valid;
+    lsu_cmd_t cmd;
     Address vaddr;
     Address paddr;
-    Address pc;
-    unsigned bytes = 8;
-    bool is128Req = false;
-    KillAt kill_at = KillAt::None;
-    LoadExpectation expect = LoadExpectation::Any;
+    store_data_t data;
+    store_mask_t mask;
+    OpId id;
 };
 
-struct StoreOp {
-    OpId id;
+struct CmoOp { // only CMO to dcache input
+    bool valid;
+    Address paddr;
+    cmo_opcode_t opcode;
+};
+
+struct AtomicOp { // only atomic to dcache input
+    bool valid;
+    lsu_cmd_t cmd;
+    Address paddr;
     Address vaddr;
-    Address paddr;
-    CacheLine data{}; // 字节 0 对应行首
-    std::bitset<config::kCacheLineBytes> mask{};
+    uint8_t word_idx;
+    amodata_t amoData; 
+    amomask_t amoMask;
+    amocmp_t  amoCmp;
 };
 
-struct CmoOp {
+struct SnoopOp { // only snoop to L2 input
+    bool valid;
     OpId id;
     Address paddr;
-    CmoKind kind;
-};
-
-struct AtomicOp {
-    OpId id;
-    Address paddr;
-    AtomicKind kind;
-    unsigned bytes;
-    std::uint64_t operand;
+    snoopopcode_t opcode;
+    alias_t alias;
 };
 
 inline constexpr std::size_t pipe0 = 0, pipe1 = 1;
@@ -53,6 +67,7 @@ struct CycleRequests {
     std::optional<StoreOp> store;
     std::optional<CmoOp> cmo;
     std::optional<AtomicOp> atomic;
+    std::optional<SnoopOp> snoop;
 };
 
 class TestProgram {
@@ -61,10 +76,11 @@ public:
 
     class CycleBuilder {
     public:
-        CycleBuilder& do_load(std::size_t pipe, const LoadOp& op);
-        CycleBuilder& do_store(const StoreOp& op);
-        CycleBuilder& do_cmo(const CmoOp& op);
-        CycleBuilder& do_atomic(const AtomicOp& op);
+        CycleBuilder& do_load(std::size_t pipe, const LoadOp& loadop);
+        CycleBuilder& do_store(const StoreOp& storeop);
+        CycleBuilder& do_cmo(const CmoOp& cmoop);
+        CycleBuilder& do_atomic(const AtomicOp& atomicop);
+        CycleBuilder& do_snoop(const SnoopOp& snoopop); // 暂时不使用
     private:
         friend class TestProgram;
         CycleBuilder(TestProgram& program, Cycle target) : program_(program), target_(target) {}
