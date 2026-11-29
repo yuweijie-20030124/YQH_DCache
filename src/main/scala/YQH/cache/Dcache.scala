@@ -123,7 +123,7 @@ class DCacheLoadIO(implicit p: DCacheParameters) extends DCacheWordIO {
   val s1_disable_fast_wakeup = Input(Bool()) // 暂缓唤醒依赖这条 load 的指令
 }
 
-// storepipe interface for store address check
+// storepipe interface for store address check  && now not exist.
 class DCacheStoreIO(implicit p:DCacheParameters) extends DCacheBundle{
   // Paddr in STA s1, used for hit check
   val s1_paddr = Output(UInt(PAddrBits.W))
