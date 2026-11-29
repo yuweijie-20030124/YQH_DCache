@@ -106,7 +106,17 @@ module IdealL2(
   ,input         io_loadReplay_valid                   
   ,input [3:0]   io_loadReplay_bits_id                 
   ,input [47:0]  io_loadReplay_bits_addr               
-  ,input [1:0]   io_loadReplay_bits_alias               
+  ,input [1:0]   io_loadReplay_bits_alias  
+
+  // outside snoop
+  ,input         snoop_valid        //snoop是否有效
+  ,output        snoop_ready        //snoop是否准备好
+  ,input [1:0]   snoop_opcode       //snoop的命令，// 0 MakeInvalid，1 ToInvalid，2 ToShared，3 ToClean
+  ,input [47:0]  snoop_paddr        //snoop要的物理地址
+  ,input [1:0]   snoop_alias        //snoop要的地址的别名
+  ,input [7:0]   snoop_id           //snoop的id
+
+
 );
 //********************************** Import DPIC **********************************//
 // import "DPI-C" function  void DPIC_
@@ -171,6 +181,9 @@ logic rxsnp_ready;
 logic rxsnp_valid;
 logic rxsnp_fire;
 
+// 假设 snoopentry容量无限大
+
+
 // RXSNP Fire
 assign rxsnp_fire = rxsnp_valid && rxsnp_ready;
 
@@ -189,13 +202,22 @@ always @(posedge clock) begin
         rxsnp_valid <= 1'b0;
     end
     else begin
-        rxsnp_valid <= 1'b1;
+        rxsnp_valid <= snoop_valid; // 仿真环境传入的
     end
 end
 
 // output assign 
 assign io_l2_rxSnp_valid = rxsnp_valid;
-
+assign snoop_ready = io_l2_rxSnp_ready;
+assign io_l2_rxSnp_bits_txnID = snoop_id;
+assign io_l2_rxSnp_bits_tagAlias = snoop_alias;
+assign io_l2_rxSnp_bits_addr = snoop_paddr[47:3];
+assign io_l2_rxSnp_bits_opcode = snoop_opcode;
+// rxsnp固定值
+assign io_l2_rxSnp_bits_ns = 0;
+assign io_l2_rxSnp_bits_traceTag = 0;
+assign io_l2_rxSnp_bits_tgtID = 7'd2; 
+assign io_l2_rxSnp_bits_srcID = 7'd3; // 仓库里没有明说。
 
 //********************************** DCACHE TXRSP **********************************//
 logic txrsp_ready;
@@ -321,6 +343,24 @@ assign io_l2_rxDat_valid = rxdat_valid;
 
 
 //********************************** ASSERTION **********************************//
+// 检查字节地址。用 $fatal 保证在当前 Makefile 的 --noassert 下也能拦住越界激励。
+localparam logic [47:0] MEM_ADDR_MIN = 48'h0000_8000_0000;
+localparam logic [47:0] MEM_ADDR_MAX = 48'h0000_8fff_ffff;
+
+task automatic check_paddr(input string channel, input logic [47:0] addr);
+    if ((addr >= MEM_ADDR_MIN && addr <= MEM_ADDR_MAX) !== 1'b1)
+        $fatal(1, "%s: invalid PA 0x%012h, expected [0x%012h, 0x%012h]",
+               channel, addr, MEM_ADDR_MIN, MEM_ADDR_MAX);
+endtask
+
+always @(posedge clock) begin
+    if (!reset) begin
+        if (io_l2_req_valid) check_paddr("TXREQ", io_l2_req_bits_addr);
+        if (io_l2_evt_valid) check_paddr("TXEVT", io_l2_evt_bits_addr);
+        if (snoop_valid)     check_paddr("SNOOP", snoop_paddr);
+    end
+end
+
 //一些暂时无用的信号可以assert掉
 always @(posedge clock) begin
     // TXREQ
