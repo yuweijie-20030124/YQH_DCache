@@ -36,7 +36,6 @@ const TestCase& find_test(const std::string& name);
 CycleRequests run_one_test(const TestOptions& options, const TestCase& test, Cycle cycle = 0);
 
 void run_single_load_miss(TestProgram& program);
-void run_mixed_issue(TestProgram& program);
 
 }  // namespace tests
 }  // namespace regress

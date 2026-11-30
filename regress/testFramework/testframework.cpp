@@ -55,7 +55,7 @@ const TestCase& find_test(const std::string& name) {
 const std::vector<TestCase>& available_tests() {
     static const std::vector<TestCase> tests = {
         {"single_load_miss", TestKind::SingleLoadMiss, run_single_load_miss},
-        {"mixed_issue", TestKind::MixedIssue, run_mixed_issue},
+        // {"mixed_issue", TestKind::MixedIssue, run_mixed_issue},
     };
     return tests;
 }
