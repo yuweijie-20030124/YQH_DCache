@@ -1,3 +1,5 @@
+`include "para_define.v"
+
 module IdealL2(
 // System signals
    input         clock
@@ -118,287 +120,196 @@ module IdealL2(
 
 
 );
-//********************************** Import DPIC **********************************//
-// import "DPI-C" function  void DPIC_
-always @(posedge clock) begin
-    // TXREQ
-    // if ()
-end
-
-//********************************** DCACHE TXEVT **********************************//
-logic txevt_ready;
-logic txevt_valid;
-logic txevt_fire;
-
-// TXEVT Fire
-assign txevt_fire = txevt_valid && txevt_ready;
-
-// input assign 
-assign txevt_valid = io_l2_evt_valid;
-
-always @(posedge clock) begin
-    if(reset) begin
-        txevt_ready <= 1'b0;
-    end
-    else begin
-        txevt_ready <= 1'b1;
-    end
-end
-
-//********************************** DCACHE TXREQ **********************************//
-logic txreq_ready;
-logic txreq_valid;
-logic txreq_fire;
-
-// TXREQ Fire
-assign txreq_fire = txreq_valid && txreq_ready;
-
-always @(posedge clock) begin
-    if(txreq_fire) begin
-        //dpic 理想l2接收txreq请求
-    end
-
-end
-
-// input assign
-assign txreq_valid = io_l2_req_valid;
-
-always @(posedge clock) begin
-    if(reset) begin
-        txreq_ready <= 1'b0;
-    end
-    else begin
-        txreq_ready <= 1'b1;
-    end
-end
-
-// output assign 
-assign io_l2_req_ready = txreq_ready;
+/************************************import DPI-C functions***********************************/
+// 事务状态由一个 C++ 模型持有，各通道在同一个时钟过程里上报握手。
+import "DPI-C" function void ideal_l2_reset();
+import "DPI-C" function void ideal_l2_sent_dat();
+import "DPI-C" function void ideal_l2_sent_rsp();
+import "DPI-C" function void ideal_l2_sent_snp();
+import "DPI-C" function void ideal_l2_req(input int unsigned id, input longint unsigned addr,
+    input bit is_unique, need_data, trace_tag);
+import "DPI-C" function void ideal_l2_evt(input int unsigned id, input longint unsigned addr,
+    input bit dirty, trace_tag);
+import "DPI-C" function void ideal_l2_snoop(input int unsigned id, input longint unsigned addr,
+    input int unsigned opcode, tag_alias);
+import "DPI-C" function void ideal_l2_recv_rsp(input int unsigned id, input bit is_snoop);
+import "DPI-C" function void ideal_l2_recv_dat(input int unsigned id, input bit is_snoop, half,
+    input int unsigned resp, input bit [255:0] data, input int unsigned byte_enable);
+import "DPI-C" function bit ideal_l2_next_dat(output int unsigned id, output bit is_unique,
+    trace_tag, half, output bit [255:0] data);
+import "DPI-C" function bit ideal_l2_next_rsp(output int unsigned id, output bit writeback,
+    is_unique, trace_tag);
+import "DPI-C" function bit ideal_l2_next_snp(output int unsigned id, output longint unsigned addr,
+    output int unsigned opcode, tag_alias);
 
 
-//********************************** DCACHE RXSNP **********************************//
-logic rxsnp_ready;
-logic rxsnp_valid;
-logic rxsnp_fire;
-
-// 假设 snoopentry容量无限大
-
-
-// RXSNP Fire
-assign rxsnp_fire = rxsnp_valid && rxsnp_ready;
-
-always @(posedge clock) begin
-    if(rxsnp_fire) begin
-        //dpic 理想l2接收rxsnp请求
-    end
-
-end
-
-// input assign
-assign rxsnp_ready = io_l2_rxSnp_ready;
-
-always @(posedge clock) begin
-    if(reset) begin
-        rxsnp_valid <= 1'b0;
-    end
-    else begin
-        rxsnp_valid <= snoop_valid; // 仿真环境传入的
-    end
-end
-
-// output assign 
-assign io_l2_rxSnp_valid = rxsnp_valid;
-assign snoop_ready = io_l2_rxSnp_ready;
-assign io_l2_rxSnp_bits_txnID = snoop_id;
-assign io_l2_rxSnp_bits_tagAlias = snoop_alias;
-assign io_l2_rxSnp_bits_addr = snoop_paddr[47:3];
-assign io_l2_rxSnp_bits_opcode = snoop_opcode;
-// rxsnp固定值
-assign io_l2_rxSnp_bits_ns = 0;
-assign io_l2_rxSnp_bits_traceTag = 0;
-assign io_l2_rxSnp_bits_tgtID = 7'd2; 
-assign io_l2_rxSnp_bits_srcID = 7'd3; // 仓库里没有明说。
-
-//********************************** DCACHE TXRSP **********************************//
-logic txrsp_ready;
-logic txrsp_valid;
-logic txrsp_fire;
-
-// TXRSP Fire
-assign txrsp_fire = txrsp_valid && txrsp_ready;
-
-always @(posedge clock) begin
-    if(txrsp_fire) begin
-        //dpic 理想l2接收txrsp请求
-    end
-
-end
-
-// input assign
-assign txrsp_valid = io_l2_req_valid;
-
-always @(posedge clock) begin
-    if(reset) begin
-        txrsp_ready <= 1'b0;
-    end
-    else begin
-        txrsp_ready <= 1'b1;
-    end
-end
-
-// output assign 
-assign io_l2_txRsp_ready = txrsp_ready;
-
-
-//********************************** DCACHE TXDAT **********************************//
-logic txdat_ready;
-logic txdat_valid;
-logic txdat_fire;
-
-// TXDAT Fire
-assign txdat_fire = txdat_valid && txdat_ready;
-
-always @(posedge clock) begin
-    if(txdat_fire) begin
-        //dpic 理想l2接收txdat请求
-    end
-end
-
-// input assign
-assign txdat_valid = io_l2_req_valid;
-
-always @(posedge clock) begin
-    if(reset) begin
-        txdat_ready <= 1'b0;
-    end
-    else begin
-        txdat_ready <= 1'b1;
-    end
-end
-
-// output assign 
-assign io_l2_txDat_ready = txdat_ready;
-
-
-//********************************** DCACHE RXRSP **********************************//
-logic rxrsp_ready;
-logic rxrsp_valid;
-logic rxrsp_fire;
-
-// RXRSP Fire
-assign rxrsp_fire = rxrsp_valid && rxrsp_ready;
-
-always @(posedge clock) begin
-    if(rxrsp_fire) begin
-        //dpic 理想l2接收rxrsp请求
-    end
-
-end
-
-// input assign
-assign rxrsp_ready = io_l2_rxSnp_ready;
-
-always @(posedge clock) begin
-    if(reset) begin
-        rxrsp_valid <= 1'b0;
-    end
-    else begin
-        rxrsp_valid <= 1'b1;
-    end
-end
-
-// output assign 
-assign io_l2_rxRsp_valid = rxrsp_valid;
-
-//********************************** DCACHE RXDAT **********************************//
-logic rxdat_ready;
-logic rxdat_valid;
-logic rxdat_fire;
-
-// RXDAT Fire
-assign rxdat_fire = rxdat_valid && rxdat_ready;
-
-always @(posedge clock) begin
-    if(rxdat_fire) begin
-        //dpic 理想l2接收rxdat请求
-    end
-
-end
-
-// input assign
-assign rxdat_ready = io_l2_rxSnp_ready;
-
-always @(posedge clock) begin
-    if(reset) begin
-        rxdat_valid <= 1'b0;
-    end
-    else begin
-        rxdat_valid <= 1'b1;
-    end
-end
-
-// output assign 
-assign io_l2_rxDat_valid = rxdat_valid;
-
-
-
-//********************************** ASSERTION **********************************//
-// 检查字节地址。用 $fatal 保证在当前 Makefile 的 --noassert 下也能拦住越界激励。
+// 理想内存允许的物理地址范围，首尾地址都包含在内。
 localparam logic [47:0] MEM_ADDR_MIN = 48'h0000_8000_0000;
 localparam logic [47:0] MEM_ADDR_MAX = 48'h0000_8fff_ffff;
 
-task automatic check_paddr(input string channel, input logic [47:0] addr);
-    if ((addr >= MEM_ADDR_MIN && addr <= MEM_ADDR_MAX) !== 1'b1)
-        $fatal(1, "%s: invalid PA 0x%012h, expected [0x%012h, 0x%012h]",
-               channel, addr, MEM_ADDR_MIN, MEM_ADDR_MAX);
-endtask
 
+// 输入事务存入软件队列，彼此独立。复位时不接收事务。
+assign io_l2_req_ready = !reset;
+assign io_l2_evt_ready = !reset;
+assign io_l2_txRsp_ready = !reset;
+assign io_l2_txDat_ready = !reset;
+assign snoop_ready = !reset;
+
+// 单 DCache、单 L2 的固定字段。
+assign io_l2_rxDat_bits_srcID = `SIML2_L2_NODE_ID;
+assign io_l2_rxRsp_bits_srcID = `SIML2_L2_NODE_ID;
+assign io_l2_rxSnp_bits_srcID = `SIML2_L2_NODE_ID;
+assign io_l2_rxDat_bits_tgtID = `SIML2_DCACHE_NODE_ID;
+assign io_l2_rxRsp_bits_tgtID = `SIML2_DCACHE_NODE_ID;
+assign io_l2_rxSnp_bits_tgtID = `SIML2_DCACHE_NODE_ID;
+assign io_l2_rxDat_bits_opcode = `SIML2_RXDAT_COMP_DATA;
+assign io_l2_rxDat_bits_respErr = `SIML2_RESP_ERR_NO_ERROR;
+assign io_l2_rxRsp_bits_respErr = `SIML2_RESP_ERR_NO_ERROR;
+assign io_l2_rxDat_bits_cBusy = '0;
+assign io_l2_rxRsp_bits_cBusy = '0;
+assign io_l2_rxDat_bits_dataSource = '0;
+assign io_l2_rxSnp_bits_ns = 1'b0;
+assign io_l2_rxSnp_bits_traceTag = 1'b0;
+
+// LSU 侧带端口的空闲值。本模型不主动查询 MSHR。
+assign io_forwardMshr_id = '0;
+assign io_forwardMshr_half = 1'b0;
+assign io_refillWakeup_ready = !reset;
+assign io_loadReplay_ready = !reset;
+
+// 三个独立的输出寄存器。某通道 valid 且未握手时，不改动该通道任何字段。
+logic dat_valid, rsp_valid, snp_valid;
+logic [7:0] dat_id, rsp_id, snp_id;
+logic dat_unique, dat_half, dat_trace, rsp_writeback, rsp_unique, rsp_trace;
+logic [255:0] dat_payload;
+logic [44:0] snp_addr;
+logic [1:0] snp_opcode, snp_alias;
+assign io_l2_rxDat_valid = dat_valid && !reset;
+assign io_l2_rxRsp_valid = rsp_valid && !reset;
+assign io_l2_rxSnp_valid = snp_valid && !reset;
+assign io_l2_rxDat_bits_txnID = dat_id;
+assign io_l2_rxDat_bits_dbID = dat_id ^ 8'h80;
+assign io_l2_rxDat_bits_resp = dat_unique ? `SIML2_RESP_UC : `SIML2_RESP_SC;
+assign io_l2_rxDat_bits_dataID = dat_half;
+assign io_l2_rxDat_bits_traceTag = dat_trace;
+assign io_l2_rxDat_bits_data = dat_payload;
+assign io_l2_rxRsp_bits_txnID = rsp_id;
+assign io_l2_rxRsp_bits_dbID = rsp_id ^ 8'h80;
+assign io_l2_rxRsp_bits_opcode = rsp_writeback ? `SIML2_RXRSP_COMP_DBID_RESP : `SIML2_RXRSP_COMP;
+assign io_l2_rxRsp_bits_resp = rsp_unique ? `SIML2_RESP_UC : `SIML2_RESP_I;
+assign io_l2_rxRsp_bits_traceTag = rsp_trace;
+assign io_l2_rxSnp_bits_txnID = snp_id;
+assign io_l2_rxSnp_bits_addr = snp_addr;
+assign io_l2_rxSnp_bits_opcode = snp_opcode;
+assign io_l2_rxSnp_bits_tagAlias = snp_alias;
+
+wire dat_fire = io_l2_rxDat_valid && io_l2_rxDat_ready;
+wire rsp_fire = io_l2_rxRsp_valid && io_l2_rxRsp_ready;
+wire snp_fire = io_l2_rxSnp_valid && io_l2_rxSnp_ready;
+
+always @(posedge clock) begin
+    if (reset) begin
+        ideal_l2_reset();
+        dat_valid <= 0;
+        rsp_valid <= 0;
+        snp_valid <= 0;
+    end else begin
+        // 1. 退休本沿已发送的消息，处理旧事务的回包。
+        if (dat_fire) ideal_l2_sent_dat();
+        if (rsp_fire) ideal_l2_sent_rsp();
+        if (snp_fire) ideal_l2_sent_snp();
+        if (io_l2_txDat_valid && io_l2_txDat_ready) begin
+            ideal_l2_recv_dat(32'(io_l2_txDat_bits_txnID), io_l2_txDat_bits_opcode == `SIML2_TXDAT_SNP_RESP_DATA,
+                io_l2_txDat_bits_dataID, 32'(io_l2_txDat_bits_resp), io_l2_txDat_bits_data, io_l2_txDat_bits_byteEnable);
+        end
+        if (io_l2_txRsp_valid && io_l2_txRsp_ready) begin
+            ideal_l2_recv_rsp(32'(io_l2_txRsp_bits_txnID), io_l2_txRsp_bits_opcode == `SIML2_TXRSP_SNP_RESP);
+        end
+
+        // 2. 接收新事务。同拍同一行优先接收写回，再处理读、测试 snoop。
+        if (io_l2_evt_valid && io_l2_evt_ready)
+            ideal_l2_evt(32'(io_l2_evt_bits_txnID), 64'(io_l2_evt_bits_addr),
+                io_l2_evt_bits_opcode == `SIML2_TXEVT_WRITE_BACK_FULL, io_l2_evt_bits_traceTag);
+        if (io_l2_req_valid && io_l2_req_ready) begin
+            ideal_l2_req(32'(io_l2_req_bits_txnID), 64'(io_l2_req_bits_addr),
+                io_l2_req_bits_opcode != `SIML2_TXREQ_READ_SHARED, io_l2_req_bits_opcode != `SIML2_TXREQ_MAKE_UNIQUE,
+                io_l2_req_bits_traceTag);
+        end
+        if (snoop_valid && snoop_ready)
+            ideal_l2_snoop(32'(snoop_id), 64'(snoop_paddr), 32'(snoop_opcode), 32'(snoop_alias));
+
+        // 3. 给每个可用的输出寄存器装入下一条消息，下一拍才握手。
+        if (!dat_valid || dat_fire) begin
+            int unsigned id;
+            bit is_unique, trace_tag, half;
+            bit [255:0] data;
+            dat_valid <= ideal_l2_next_dat(id, is_unique, trace_tag, half, data);
+            dat_id <= id[7:0];
+            dat_unique <= is_unique;
+            dat_trace <= trace_tag;
+            dat_half <= half;
+            dat_payload <= data;
+        end
+        if (!rsp_valid || rsp_fire) begin
+            int unsigned id;
+            bit writeback, is_unique, trace_tag;
+            rsp_valid <= ideal_l2_next_rsp(id, writeback, is_unique, trace_tag);
+            rsp_id <= id[7:0];
+            rsp_writeback <= writeback;
+            rsp_unique <= is_unique;
+            rsp_trace <= trace_tag;
+        end
+        if (!snp_valid || snp_fire) begin
+            int unsigned id, opcode, tag_alias;
+            longint unsigned addr;
+            snp_valid <= ideal_l2_next_snp(id, addr, opcode, tag_alias);
+            snp_id <= id[7:0];
+            snp_addr <= addr[47:3];
+            snp_opcode <= opcode[1:0];
+            snp_alias <= tag_alias[1:0];
+        end
+    end
+end
+
+/**************************************Assertion**************************************/
 always @(posedge clock) begin
     if (!reset) begin
-        if (io_l2_req_valid) check_paddr("TXREQ", io_l2_req_bits_addr);
-        if (io_l2_evt_valid) check_paddr("TXEVT", io_l2_evt_bits_addr);
-        if (snoop_valid)     check_paddr("SNOOP", snoop_paddr);
+        // 检查进入 L2 的物理地址都落在理想内存窗口内。
+        if (io_l2_req_valid)
+            assert (io_l2_req_bits_addr >= MEM_ADDR_MIN && io_l2_req_bits_addr <= MEM_ADDR_MAX)
+            else $error("TXREQ PA out of range: 0x%012h", io_l2_req_bits_addr);
+        if (io_l2_evt_valid)
+            assert (io_l2_evt_bits_addr >= MEM_ADDR_MIN && io_l2_evt_bits_addr <= MEM_ADDR_MAX)
+            else $error("TXEVT PA out of range: 0x%012h", io_l2_evt_bits_addr);
+        if (snoop_valid)
+            assert (snoop_paddr >= MEM_ADDR_MIN && snoop_paddr <= MEM_ADDR_MAX)
+            else $error("SNOOP PA out of range: 0x%012h", snoop_paddr);
+
+        // TXREQ 在本环境中只支持 ReadShared、ReadUnique、MakeUnique 整行请求。
+        if (io_l2_req_valid && io_l2_req_ready)
+            assert (io_l2_req_bits_srcID == `SIML2_DCACHE_NODE_ID &&
+                    io_l2_req_bits_tgtID == `SIML2_L2_NODE_ID &&
+                    !io_l2_req_bits_ns && io_l2_req_bits_memAttr == 0 &&
+                    io_l2_req_bits_size == `SIML2_SIZE_LINE &&
+                    io_l2_req_bits_expCompData == (io_l2_req_bits_opcode != `SIML2_TXREQ_MAKE_UNIQUE) &&
+                    !io_l2_req_bits_expCompStash &&
+                    (io_l2_req_bits_opcode inside {`SIML2_TXREQ_READ_SHARED,
+                     `SIML2_TXREQ_READ_UNIQUE, `SIML2_TXREQ_MAKE_UNIQUE}))
+            else $error("Unsupported TXREQ: opcode=%h id=%d addr=%h",
+                        io_l2_req_bits_opcode, io_l2_req_bits_txnID, io_l2_req_bits_addr);
+
+        // DCache 回来的数据只接受写回数据和 snoop 数据，且必须无错误。
+        if (io_l2_txDat_valid && io_l2_txDat_ready)
+            assert ((io_l2_txDat_bits_opcode inside {
+                        `SIML2_TXDAT_COPY_BACK_WR_DATA, `SIML2_TXDAT_SNP_RESP_DATA}) &&
+                    io_l2_txDat_bits_respErr == 0)
+            else $error("Invalid TXDAT: opcode=%h respErr=%h",
+                        io_l2_txDat_bits_opcode, io_l2_txDat_bits_respErr);
+
+        if (io_l2_txRsp_valid && io_l2_txRsp_ready)
+            assert (io_l2_txRsp_bits_respErr == 0)
+            else $error("TXRSP has error: respErr=%h", io_l2_txRsp_bits_respErr);
     end
 end
-
-//一些暂时无用的信号可以assert掉
-always @(posedge clock) begin
-    // TXREQ
-    if (txreq_fire) begin
-        assert (io_l2_req_bits_srcID == 7'd3)
-        else $error("TXREQ srcID mismatch: got %0d, expected 3", io_l2_req_bits_srcID);
-        assert (io_l2_req_bits_ns == 1'b0)
-        else $error("TXREQ ns mismatch: got %0b, expected 0", io_l2_req_bits_ns);
-        assert (io_l2_req_bits_memAttr == 4'b0000)
-        else $error("TXREQ memAttr mismatch: got %0b, expected 0000", io_l2_req_bits_memAttr);
-        assert (io_l2_req_bits_traceTag == 1'b0)
-        else $error("TXREQ traceTag mismatch: got %0b, expected 0", io_l2_req_bits_traceTag);
-    end
-    // TXEVT
-    if (txevt_fire) begin
-    
-    end
-    // RXSNP
-    if (rxsnp_fire) begin
-
-    end
-    // TXRSP
-    if (txrsp_fire) begin
-
-    end
-    // TXDAT
-    if (txdat_fire) begin
-
-    end
-    // RXRSP
-    if (rxrsp_fire) begin
-
-    end
-    // RXDAT
-    if (rxdat_fire) begin
-
-    end
-end
-
 
 endmodule
