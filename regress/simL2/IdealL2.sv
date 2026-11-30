@@ -1,4 +1,4 @@
-`include "para_define.v"
+`include "simL2/para_define.v"
 
 module IdealL2(
 // System signals
@@ -91,24 +91,7 @@ module IdealL2(
   ,output[1:0]   io_l2_rxSnp_bits_tagAlias             
   ,output        io_l2_rxSnp_bits_ns                   
   ,output        io_l2_rxSnp_bits_traceTag             
-  ,input         io_forwardChi_valid                   
-  ,input [3:0]   io_forwardChi_bits_id                 
-  ,input         io_forwardChi_bits_half               
-  ,input [255:0] io_forwardChi_bits_data               
-  ,output[3:0]   io_forwardMshr_id                     
-  ,output        io_forwardMshr_half                   
-  ,input         io_forwardMshr_data_valid             
-  ,input [255:0] io_forwardMshr_data_bits              
-  ,output        io_refillWakeup_ready                 
-  ,input         io_refillWakeup_valid                 
-  ,input [3:0]   io_refillWakeup_bits_id               
-  ,input [47:0]  io_refillWakeup_bits_addr             
-  ,input [1:0]   io_refillWakeup_bits_alias            
-  ,output        io_loadReplay_ready                   
-  ,input         io_loadReplay_valid                   
-  ,input [3:0]   io_loadReplay_bits_id                 
-  ,input [47:0]  io_loadReplay_bits_addr               
-  ,input [1:0]   io_loadReplay_bits_alias  
+
 
   // outside snoop
   ,input         snoop_valid        //snoop是否有效
@@ -170,12 +153,6 @@ assign io_l2_rxRsp_bits_cBusy = '0;
 assign io_l2_rxDat_bits_dataSource = '0;
 assign io_l2_rxSnp_bits_ns = 1'b0;
 assign io_l2_rxSnp_bits_traceTag = 1'b0;
-
-// LSU 侧带端口的空闲值。本模型不主动查询 MSHR。
-assign io_forwardMshr_id = '0;
-assign io_forwardMshr_half = 1'b0;
-assign io_refillWakeup_ready = !reset;
-assign io_loadReplay_ready = !reset;
 
 // 三个独立的输出寄存器。某通道 valid 且未握手时，不改动该通道任何字段。
 logic dat_valid, rsp_valid, snp_valid;
