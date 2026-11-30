@@ -73,6 +73,7 @@ struct CycleRequests {
 class TestProgram {
 public:
     explicit TestProgram(Cycle cycle) : cycle_(cycle) {}
+    Cycle current_cycle() const { return cycle_; }
 
     class CycleBuilder {
     public:

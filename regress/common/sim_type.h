@@ -26,8 +26,14 @@ using ldptr_width_t = std::uint8_t;
 using lqptr_flag_t  = bool;
 using lqptr_value_t = std::uint8_t;
 
-//lsu cmd
-using lsu_cmd_t = std::bitset<5>;
+// Five-bit LSU command encodings used by the DCache interface.
+enum class lsu_cmd_t : std::uint8_t {
+    Load          = 0b00000,  // M_XRD
+    Store         = 0b00001,  // M_XWR
+    PrefetchRead  = 0b00010,  // M_PFR
+    PrefetchWrite = 0b00011,  // M_PFW
+    //todo
+};
 //store data & mask
 using store_data_t = std::array<Byte, config::kCacheLineBytes>;
 using store_mask_t = std::bitset<config::kCacheLineBytes>;
