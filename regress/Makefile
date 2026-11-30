@@ -27,7 +27,7 @@ CSRCS	   := $(shell find $(REGRESS_ROOT) \
 # TOOL and TOOL parameter
 VERILATOR ?= /usr/local/bin/verilator
 VERILATOR_FLAGS ?= -Wall -Wno-UNUSEDSIGNAL -MMD --trace --build -cc --exe \
-                   -O3 --x-assign fast --x-initial fast --noassert \
+                   -O3 --x-assign fast --x-initial fast \
                    -report-unoptflat --timescale 1us/1us
 
 # WAVE 
