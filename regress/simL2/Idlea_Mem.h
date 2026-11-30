@@ -20,6 +20,11 @@ int mem_read_beat(uint64_t line_addr, unsigned data_id, uint8_t data[MEM_BEAT_BY
 int mem_write_beat(uint64_t line_addr, unsigned data_id, const uint8_t data[MEM_BEAT_BYTES],
                    uint32_t byte_enable);
 
+// 内存preload
+void mem_preload(uint64_t line_addr, const uint8_t data[MEM_LINE_BYTES]);
+// 将 data[0..7] 按地址递增写入 64B 对齐行的头 8 字节。
+void mem_preload_64bit(uint64_t line_addr, const uint8_t data[8]);
+
 #ifdef __cplusplus
 }
 #endif
