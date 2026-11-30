@@ -7,6 +7,7 @@
 # the porject target
 TOP	 	?= top
 TOPNAME ?= DCache
+SIM_TOP ?= top
 MAIN    ?= YQH.cache.topMain
 
 # the project root 
@@ -15,7 +16,7 @@ REGRESS_ROOT := $(YQH_ROOT)/regress
 BUILD_DIR := regress_build
 RTL_DIR	  := $(BUILD_DIR)/verilog
 OBJ_DIR   := $(BUILD_DIR)/OBJ_DIR
-SIM_BIN   := $(BUILD_DIR)/$(TOPNAME)
+SIM_BIN   := $(BUILD_DIR)/$(SIM_TOP)
 TOP_V	  := $(RTL_DIR)/$(TOPNAME).v
 
 # simulation source cpp and SCALA FILE
@@ -42,7 +43,7 @@ SEED ?= $(if $(seed),$(seed),1)
 MAX_CYCLES ?= $(if $(max_cycles),$(max_cycles),10000)
 
 INC_PATH := $(abspath include/)
-CFLAGS   += -std=c++20 $(addprefix -I,$(INC_PATH)) -I$(REGRESS_ROOT) -DTOP_NAME="V$(TOPNAME)"
+CFLAGS   += -std=c++20 $(addprefix -I,$(INC_PATH)) -I$(REGRESS_ROOT) -DTOP_NAME="V$(SIM_TOP)"
 
 # target
 verilog: $(SCALA_FILES)
@@ -54,7 +55,7 @@ verilog: $(SCALA_FILES)
 sim: $(CSRCS) verilog
 # 	@rm -rf $(OBJ_DIR) 
 #如果rtl没变那就可以注释了上面这行，只改了激励，可以加快编译
-	$(VERILATOR) $(VERILATOR_FLAGS) -top $(TOPNAME) $(CSRCS) $(RTL_DIR)/*.v \
+	$(VERILATOR) $(VERILATOR_FLAGS) -top $(SIM_TOP) $(CSRCS) top/top.sv $(RTL_DIR)/*.v \
 	  $(addprefix -CFLAGS , $(CFLAGS)) \
 	  --Mdir $(OBJ_DIR) -o $(abspath $(SIM_BIN))
 
