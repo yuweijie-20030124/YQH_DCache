@@ -66,9 +66,11 @@ void initialize_inputs(Vtop& dut) {
     dut.store_paddr = 0;
     dut.store_vaddr = 0;
     dut.store_id = 0;
+
     dut.cmo_valid = 0;
     dut.cmo_paddr = 0;
     dut.cmo_opcode = 0;
+    
     dut.atomic_valid = 0;
     dut.atomic_cmd = 0;
     dut.atomic_paddr = 0;
@@ -156,6 +158,7 @@ void print_refill_wakeup(const Vtop& dut, Cycle cycle) {
 }
 
 int run_single_test(const TestOptions& options, const TestCase& test) {
+    // General setup
     Vtop dut;
     WaveTrace wave;
 
@@ -176,6 +179,7 @@ int run_single_test(const TestOptions& options, const TestCase& test) {
     // 先复位 DUT；IdealL2 reset 清空事务，但保留刚预装的内存。
     reset_dut(dut, wave);
 
+    // 差异
     std::optional<LoadOp> pendingLoad;
     std::optional<unsigned> acceptedMshr;
     for (Cycle cycle = 0; cycle < options.maxCycles; ++cycle) {
