@@ -55,10 +55,10 @@ int mem_write_beat(uint64_t line_addr, unsigned data_id, const uint8_t data[MEM_
 }
 
 // 写64bit preload进去内存中。
-void mem_preload_64bit(uint64_t line_addr, const uint8_t data[8]) {
-    if (data == NULL) return;
+int mem_preload_64bit(uint64_t line_addr, const uint8_t data[8]) {
+    if (data == NULL) return -1;
 
     uint8_t beat[MEM_BEAT_BYTES] = {0};
     memcpy(beat, data, 8);
-    (void)mem_write_beat(line_addr, 0, beat, UINT32_C(0xff));
+    return mem_write_beat(line_addr, 0, beat, UINT32_C(0xff));
 }
