@@ -53,6 +53,11 @@ module top (
     ,input [127:0]  atomic_amoData
     ,input [15:0]   atomic_amoMask
     ,input [127:0]  atomic_amoCmp
+    // stimulus DCache miss notifications
+    ,output         refill_wakeup_valid
+    ,output [3:0]   refill_wakeup_mshr_id
+    ,output         load_replay_valid
+    ,output [3:0]   load_replay_mshr_id
     // stimulus pipe0 load output
     ,output         pipe0_load_req_ready
     ,output         pipe0_load_resp_valid
@@ -532,10 +537,6 @@ module top (
     wire [255:0] io_forwardChi_bits_data;
     wire         io_forwardMshr_data_valid;
     wire [255:0] io_forwardMshr_data_bits;
-    wire         io_refillWakeup_valid;
-    wire [3:0]   io_refillWakeup_bits_mshr_id;
-    wire         io_loadReplay_valid;
-    wire [3:0]   io_loadReplay_bits_mshr_id;
 
     DCache u_dcache (
          .clock                                       (clock                                      )
@@ -738,11 +739,11 @@ module top (
         ,.io_forwardMshr_data_valid                   (io_forwardMshr_data_valid)
         ,.io_forwardMshr_data_bits                    (io_forwardMshr_data_bits)
         ,.io_refillWakeup_ready                       (1'b1)
-        ,.io_refillWakeup_valid                       (io_refillWakeup_valid)
-        ,.io_refillWakeup_bits_mshr_id                (io_refillWakeup_bits_mshr_id)
+        ,.io_refillWakeup_valid                       (refill_wakeup_valid)
+        ,.io_refillWakeup_bits_mshr_id                (refill_wakeup_mshr_id)
         ,.io_loadReplay_ready                         (1'b1)
-        ,.io_loadReplay_valid                         (io_loadReplay_valid)
-        ,.io_loadReplay_bits_mshr_id                  (io_loadReplay_bits_mshr_id)
+        ,.io_loadReplay_valid                         (load_replay_valid)
+        ,.io_loadReplay_bits_mshr_id                  (load_replay_mshr_id)
         ,.io_release_valid                            (io_release_valid                           )
         ,.io_release_bits_paddr                       (io_release_bits_paddr                      )
     );
