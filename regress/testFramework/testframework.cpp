@@ -60,11 +60,10 @@ const std::vector<TestCase>& available_tests() {
     return tests;
 }
 
-CycleRequests run_one_test(const TestOptions& options, const TestCase& test, Cycle cycle) {
-    if (options.testName != test.name) throw std::invalid_argument("selected testcase differs from --test");
-    TestProgram program(cycle);
+TestProgram build_test_program(const TestCase& test) {
+    TestProgram program;
     test.run(program);
-    return program.requests();
+    return program;
 }
 
 }  // namespace tests

@@ -18,7 +18,7 @@ enum class TestKind : std::uint8_t {
 struct TestOptions {
     std::string testName = "nongivename";
     std::uint64_t seed = 0;
-    Cycle maxCycles = 0;
+    Cycle maxCycles = 10000;
     bool vcd = false;
 };
 
@@ -32,8 +32,8 @@ TestOptions parse_options(int argc, char** argv);
 const std::vector<TestCase>& available_tests();
 const TestCase& find_test(const std::string& name);
 
-// 每拍执行 find_test 已选好的用例，返回本拍的新请求。
-CycleRequests run_one_test(const TestOptions& options, const TestCase& test, Cycle cycle = 0);
+// 在时钟循环前调用一次，收集整个定向用例的激励。
+TestProgram build_test_program(const TestCase& test);
 
 void run_single_load_miss(TestProgram& program);
 

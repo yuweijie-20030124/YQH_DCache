@@ -2,6 +2,7 @@
 
 #include "../common/sim_type.h"
 #include <bitset>
+#include <map>
 #include <optional>
 
 namespace yqh::regress::tests {
@@ -72,16 +73,13 @@ struct CycleRequests {
 
 class TestProgram {
 public:
-    explicit TestProgram(Cycle cycle) : cycle_(cycle) {}
-    Cycle current_cycle() const { return cycle_; }
-
     class CycleBuilder {
     public:
         CycleBuilder& do_load(std::size_t pipe, const LoadOp& loadop);
         CycleBuilder& do_store(const StoreOp& storeop);
         CycleBuilder& do_cmo(const CmoOp& cmoop);
         CycleBuilder& do_atomic(const AtomicOp& atomicop);
-        CycleBuilder& do_snoop(const SnoopOp& snoopop); // 暂时不使用
+        CycleBuilder& do_snoop(const SnoopOp& snoopop);
     private:
         friend class TestProgram;
         CycleBuilder(TestProgram& program, Cycle target) : program_(program), target_(target) {}
@@ -89,13 +87,12 @@ public:
         Cycle target_;
     };
 
-    // 每次调度只收集当前拍。多个 at_cycle(n) 可以填写同一拍的不同端口。
+    // 同一拍可以安排多个端口，只为有激励的拍分配空间。
     CycleBuilder at_cycle(Cycle target) { return CycleBuilder(*this, target); }
-    const CycleRequests& requests() const { return requests_; }
+    const CycleRequests& requests_at(Cycle cycle) const;
 
 private:
-    Cycle cycle_;
-    CycleRequests requests_{};
+    std::map<Cycle, CycleRequests> schedule_;
 };
 
 } // namespace yqh::regress::tests
